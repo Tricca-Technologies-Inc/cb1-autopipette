@@ -30,6 +30,29 @@ let
     /usr/bin/xset s off
     /usr/bin/xset -dpms
     /usr/bin/xset s noblank
+    # On-screen keyboard (issue #80): onboard pops up when Chromium focuses
+    # a text field. Focus reaches onboard over the AT-SPI accessibility bus,
+    # which needs a session D-Bus: re-exec this script under one if the
+    # login session didn't provide it. Onboard reads its settings over the
+    # same bus (dconf), so they're set here on every start rather than
+    # shipped as a file. A rig whose bootstrap predates onboard has no
+    # /usr/bin/onboard and starts the kiosk exactly as before.
+    keyboard_args=""
+    if [ -x /usr/bin/onboard ]; then
+      if [ -z "$DBUS_SESSION_BUS_ADDRESS" ]; then
+        exec /usr/bin/dbus-run-session -- "$0"
+      fi
+      # Without this, onboard asks in a dialog whether to turn
+      # accessibility on, and auto-show stays off until someone answers.
+      /usr/bin/gsettings set org.gnome.desktop.interface toolkit-accessibility true
+      /usr/bin/gsettings set org.onboard.auto-show enabled true
+      /usr/bin/gsettings set org.onboard.window docking-enabled true
+      /usr/bin/gsettings set org.onboard.window.landscape dock-expand true
+      /usr/bin/onboard &
+      # Chromium exposes its page to AT-SPI only when asked to.
+      keyboard_args="--force-renderer-accessibility"
+    fi
+
     # NO xsetroot here: it would paint over the retained splash frame that
     # "-background none" preserves — the logo should survive until Chromium paints.
     #
@@ -51,6 +74,7 @@ let
     exec /usr/bin/chromium \
       --kiosk \
       $window_size_args \
+      $keyboard_args \
       --default-background-color=00000000 \
       --noerrdialogs \
       --disable-infobars \
