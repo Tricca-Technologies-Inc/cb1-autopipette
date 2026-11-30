@@ -29,6 +29,7 @@ apt-get install -y \
   network-manager \
   xserver-xorg xinit x11-xserver-utils \
   chromium \
+  onboard at-spi2-core dconf-gsettings-backend dbus-bin \
   plymouth plymouth-themes armbian-plymouth-theme \
   imagemagick \
   polkitd \
@@ -38,6 +39,10 @@ apt-get install -y \
 # Mainsail's own reboot/shutdown/service-restart buttons silently fail (the
 # kiosk app never calls those endpoints, so this is cosmetic for normal
 # operation, but Mainsail is the backup control path).
+# onboard + at-spi2-core + dconf-gsettings-backend + dbus-bin: the kiosk's on-screen
+# keyboard (issue #80, modules/kiosk.nix). A rig bootstrapped before it
+# needs `sudo apt-get install -y onboard at-spi2-core dconf-gsettings-backend dbus-bin`
+# by hand; without onboard the kiosk starts as before, just with no keyboard.
 
 echo "==> [3/6] service user"
 if ! id pipette >/dev/null 2>&1; then
