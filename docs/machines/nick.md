@@ -7,8 +7,11 @@
   - Checked at 15:05: Klipper `ready`, no failed units, the kiosk answers on :8000, `onboard` is running.
   - tapd shows one SIGKILL at 13:48. It came from a manual `sudo kill -9` in a `tricca` SSH session, not a crash or OOM. tapd restarted on its own.
   - The switch output wasn't seen, so it hasn't been checked for skipped-file WARN lines.
-- **On-screen keyboard (#80): fails on the rig.** James confirmed that tapping a text box doesn't bring up the keyboard, even though `onboard` is running. Not diagnosed yet: nick dropped off the network before anyone could check AT-SPI or the Chromium flags.
-- **Network:** nick was at 10.36.84.60 on JamesPhoneNet (not the old ethernet 192.168.1.x addresses). It dropped off again around 15:10 on 2026-12-01, the second unexplained drop after 2026-11-27.
+- **On-screen keyboard (#80): pops up on the rig after two apt packages were added by hand (2026-12-01).** Before that, onboard ran but never appeared, for two reasons:
+  - `/usr/bin/gsettings` was missing (`libglib2.0-bin`), so the kiosk's four `gsettings set` lines failed and auto-show stayed off (#96).
+  - `gir1.2-atspi-2.0` was missing. Armbian sets `APT::Install-Recommends "0"` and onboard only recommends it, so onboard couldn't import `Atspi` and never saw a focused field.
+  - Installed on nick by hand at 16:2x, then a kiosk restart. James confirmed that the keyboard comes up on the Move tab's absolute-position box. Still to do: #80's two acceptance checks, and a look-and-fit review with the kiosk UI.
+- **Network:** nick was at 10.36.84.60 on JamesPhoneNet (not the old ethernet 192.168.1.x addresses). It was unreachable around 15:10–15:45 on 2026-12-01, then came back after a reboot. Each previous boot's journal ends 1–2 s after it starts, so the cause isn't recorded.
 
 ## Status (2026-11-27)
 
