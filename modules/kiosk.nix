@@ -16,6 +16,12 @@ let
   user = "pipette";
   url = "http://127.0.0.1:8000"; # keep in sync with modules/autopipette.nix
 
+  # Onboard theme and colour scheme (issue #80). They live in one store
+  # directory because onboard finds a theme's <color_scheme> by name next
+  # to the theme file. The colours are provisional: they copy the kiosk
+  # UI's current dark palette until the rebrand palette is chosen.
+  onboardTheme = ./onboard;
+
   # writeScript, NOT writeText: xinit execs this file as the X client, so it
   # must be executable. writeText (mode 444) makes X start and immediately
   # tear down with no client — a silent ~1s restart loop.
@@ -54,6 +60,32 @@ let
       /usr/bin/gsettings set org.onboard.auto-show enabled true
       /usr/bin/gsettings set org.onboard.window docking-enabled true
       /usr/bin/gsettings set org.onboard.window.landscape dock-expand true
+      # Look and fit (issue #80). The layout is onboard's own Phone layout,
+      # minus the Return popup's settings and move keys: no Ctrl/Alt/Win
+      # (no way to chord out of the kiosk) and no quit key (Small and Grid
+      # have one, which closes onboard until the next kiosk restart). It's
+      # rebuilt from apt's copy on every start, so it tracks the installed
+      # onboard; its SVGs and includes are linked in next to it, because
+      # onboard resolves them relative to the layout file.
+      ob_layouts=/usr/share/onboard/layouts
+      ob_dir="$HOME/.local/share/onboard/layouts"
+      if [ -r "$ob_layouts/Phone.onboard" ]; then
+        /usr/bin/mkdir -p "$ob_dir"
+        for f in Phone-Alpha.svg Phone-Numbers.svg Phone-Syms.svg Phone-Emoji.svg \
+                 key_defs.xml word_suggestions.xml images; do
+          /usr/bin/ln -sfn "$ob_layouts/$f" "$ob_dir/$f"
+        done
+        /usr/bin/sed -e 's/id="Phone"/id="TriccaKiosk"/' \
+          -e '/<key id="settings"\/>/d' -e '/<key id="move"\/>/d' \
+          "$ob_layouts/Phone.onboard" > "$ob_dir/TriccaKiosk.onboard"
+        /usr/bin/gsettings set org.onboard layout "$ob_dir/TriccaKiosk.onboard"
+      fi
+      /usr/bin/gsettings set org.onboard theme ${onboardTheme}/TriccaKiosk.theme
+      # 190 of the screen's 480 px; the page keeps the focused field visible.
+      /usr/bin/gsettings set org.onboard.window.landscape dock-height 190
+      /usr/bin/gsettings set org.onboard.keyboard audio-feedback-enabled false
+      /usr/bin/gsettings set org.onboard show-status-icon false
+      /usr/bin/gsettings set org.onboard.lockdown disable-touch-handles true
       /usr/bin/onboard &
       # Chromium exposes its page to AT-SPI only when asked to.
       keyboard_args="--force-renderer-accessibility"
