@@ -315,7 +315,7 @@ flow is the only update path, deliberately.
 The Nix half is pinned; the apt half (kernel, NM, Xorg, Chromium, plymouth,
 the onboard on-screen keyboard) follows Debian/Armbian. A rig bootstrapped
 before onboard was added gets it with
-`sudo apt-get install -y onboard at-spi2-core dconf-gsettings-backend dbus-bin`, then
+`sudo apt-get install -y onboard at-spi2-core dconf-gsettings-backend libglib2.0-bin dbus-bin`, then
 `sudo systemctl restart kiosk`. Kernel updates are taken deliberately for security
 but treated as maintenance events: run them, reboot promptly, and verify
 wifi (`nmcli device status` — the rtl8189fs driver is the likely casualty),
