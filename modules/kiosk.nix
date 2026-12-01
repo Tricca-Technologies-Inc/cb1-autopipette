@@ -42,6 +42,12 @@ let
       if [ -z "$DBUS_SESSION_BUS_ADDRESS" ]; then
         exec /usr/bin/dbus-run-session -- "$0"
       fi
+      # gsettings is apt's libglib2.0-bin. Without it every `set` below
+      # fails, onboard runs but never auto-shows, and the only trace is a
+      # "not found" line in the kiosk journal (nick, 2026-12-01).
+      if [ ! -x /usr/bin/gsettings ]; then
+        echo "kiosk: /usr/bin/gsettings missing (apt install libglib2.0-bin); onboard will not auto-show" >&2
+      fi
       # Without this, onboard asks in a dialog whether to turn
       # accessibility on, and auto-show stays off until someone answers.
       /usr/bin/gsettings set org.gnome.desktop.interface toolkit-accessibility true
