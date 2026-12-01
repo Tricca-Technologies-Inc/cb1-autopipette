@@ -169,11 +169,11 @@
     "tricca-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1796161092,
-        "narHash": "sha256-ShILLLLAyZnauWmiLZgpw4V1T+py5IS5U0nTG0sIFZA=",
+        "lastModified": 1796164938,
+        "narHash": "sha256-idt9CNXBRJS9jqsQ+qKdif67rtxHUd3ZUO7JvGUwmY4=",
         "owner": "Tricca-Technologies-Inc",
         "repo": "Tricca_AutoPipette",
-        "rev": "6f047eb69e36e101c502d54bb443608185283790",
+        "rev": "23cbdc770c11693ba7e1e79368a1e5576286b507",
         "type": "github"
       },
       "original": {
