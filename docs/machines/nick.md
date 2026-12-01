@@ -1,6 +1,16 @@
 # nick
 
-## Current status (2026-11-27)
+## Current status (2026-12-01)
+
+- **Deployed 2026-12-01 13:18:** cb1 `1b7c93f` (tricca-src `c5f7224`), system-manager generation 10, store path `04lpjhi9zli7whj42rhvfar2s8w2qc43-system-manager`. A workstation build of `systemConfigs.default` at `1b7c93f` gives the same store path, so nick runs exactly `main`. That includes #90 (Chromium cache clear) and #92 (onboard keyboard).
+  - Generation 9 (2026-11-30) was the switch to `372a1aa` (#92). Neither switch was recorded here at the time.
+  - Checked at 15:05: Klipper `ready`, no failed units, the kiosk answers on :8000, `onboard` is running.
+  - tapd shows one SIGKILL at 13:48. It came from a manual `sudo kill -9` in a `tricca` SSH session, not a crash or OOM. tapd restarted on its own.
+  - The switch output wasn't seen, so it hasn't been checked for skipped-file WARN lines.
+- **On-screen keyboard (#80): fails on the rig.** James confirmed that tapping a text box doesn't bring up the keyboard, even though `onboard` is running. Not diagnosed yet: nick dropped off the network before anyone could check AT-SPI or the Chromium flags.
+- **Network:** nick was at 10.36.84.60 on JamesPhoneNet (not the old ethernet 192.168.1.x addresses). It dropped off again around 15:10 on 2026-12-01, the second unexplained drop after 2026-11-27.
+
+## Status (2026-11-27)
 
 - **Deployed 2026-11-27:** cb1 `c033e83` (tricca-src `094595a`). The post-switch health check passes, with all seven services OK.
   - Before the first switch, `lead_mm: 8` was added to the three pipette files in `/var/lib/autopipette/config/pipettes`, which the new code requires. Backup: `/var/lib/autopipette/backup-pre-lead-20261127/`. `tap settings` shows the syringe limits scaled for the 8 mm lead.
