@@ -1,6 +1,13 @@
 # nick
 
-## Current status (2026-12-01)
+## Current status (2026-12-01, evening)
+
+- **Deployed 2026-12-01 17:22:** cb1 `1fc6038` (tricca-src `6f047eb`), system-manager generation 12, store path `22zbprvq39xqr1vrcc3mfjfpmhqkd1vx-system-manager`. It was primed from a workstation. The `switch` was cut off between registering and activating, then finished by running the profile's `bin/activate` by hand. See [the incident](../incidents/2026-12-01-nick-switch-cut-off-mid-activation.md).
+  - Generation 11 (15:59) was `dc2d3c0` (#94). It didn't go through the `switch` helper.
+  - Checked after activation: all seven services `active`, Klipper `ready`, no failed units, no WARN lines from activation.
+- **On-screen keyboard (#80):** works, and the look from #98 now comes from the store: the kiosk-owned Phone-based layout (no Ctrl/Alt/Win, move, settings or quit keys), a flat dark sans theme, 190 px high. The hand-copied prototype theme files were removed. Still to do: #80's acceptance checks, and the page keeping the focused field above the keyboard (kiosk-UI session, Tricca_AutoPipette).
+
+## Status (2026-12-01, afternoon)
 
 - **Deployed 2026-12-01 13:18:** cb1 `1b7c93f` (tricca-src `c5f7224`), system-manager generation 10, store path `04lpjhi9zli7whj42rhvfar2s8w2qc43-system-manager`. A workstation build of `systemConfigs.default` at `1b7c93f` gives the same store path, so nick runs exactly `main`. That includes #90 (Chromium cache clear) and #92 (onboard keyboard).
   - Generation 9 (2026-11-30) was the switch to `372a1aa` (#92). Neither switch was recorded here at the time.

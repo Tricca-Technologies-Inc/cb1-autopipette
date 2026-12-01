@@ -342,6 +342,12 @@ match anything below.
   (including `flake.lock`) is the usual cause.
 - **A clean switch means "applied what it owns", not "machine matches repo".**
   Grep switch output for `WARN` — a skipped etc file is a warning, not an error.
+- **Run `switch` where a dropped connection can't kill it** (a real terminal,
+  `tmux`, or `systemd-run`). One killed between registering and activating
+  leaves the profile on the new generation while `/etc` and the services stay
+  on the old one, and everything still reports `active`. To fix it, run
+  `sudo systemd-run --collect /nix/var/nix/profiles/system-manager-profiles/system-manager/bin/activate`.
+  See [the 2026-12-01 incident](docs/incidents/2026-12-01-nick-switch-cut-off-mid-activation.md).
 - **Wifi set up in Armbian's first-boot wizard disappears at the first
   reboot after bootstrap.** The switch replaces the netplan file that held
   it. Always run bootstrap's closing `nmcli device wifi connect` step, even
