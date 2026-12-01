@@ -29,7 +29,7 @@ apt-get install -y \
   network-manager \
   xserver-xorg xinit x11-xserver-utils \
   chromium \
-  onboard at-spi2-core dconf-gsettings-backend libglib2.0-bin dbus-bin \
+  onboard at-spi2-core dconf-gsettings-backend libglib2.0-bin gir1.2-atspi-2.0 dbus-bin \
   plymouth plymouth-themes armbian-plymouth-theme \
   imagemagick \
   polkitd \
@@ -40,10 +40,13 @@ apt-get install -y \
 # kiosk app never calls those endpoints, so this is cosmetic for normal
 # operation, but Mainsail is the backup control path).
 # onboard + at-spi2-core + dconf-gsettings-backend + libglib2.0-bin
-# (/usr/bin/gsettings) + dbus-bin: the kiosk's on-screen
+# (/usr/bin/gsettings) + gir1.2-atspi-2.0 + dbus-bin: the kiosk's on-screen
 # keyboard (issue #80, modules/kiosk.nix). A rig bootstrapped before it
-# needs `sudo apt-get install -y onboard at-spi2-core dconf-gsettings-backend libglib2.0-bin dbus-bin`
+# needs `sudo apt-get install -y onboard at-spi2-core dconf-gsettings-backend libglib2.0-bin gir1.2-atspi-2.0 dbus-bin`
 # by hand; without onboard the kiosk starts as before, just with no keyboard.
+# libglib2.0-bin and gir1.2-atspi-2.0 are listed explicitly because Armbian
+# sets APT::Install-Recommends "0": onboard only recommends the AT-SPI
+# binding, and without it auto-show can never fire (nick, 2026-12-01).
 
 echo "==> [3/6] service user"
 if ! id pipette >/dev/null 2>&1; then
