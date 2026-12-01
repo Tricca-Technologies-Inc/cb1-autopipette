@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<!-- Tricca kiosk keyboard colours. Provisional: matches the kiosk UI's
+     current dark palette; replace when the rebrand palette is chosen. -->
+<color_scheme name="TriccaKiosk" format="2.1">
+    <window type="key-popup">
+        <color element="border" rgb="#2a3347" opacity="1.0"/>
+    </window>
+
+    <layer> <color element="background" rgb="#0e1117" opacity="1.0"/> </layer>
+    <layer> <color element="background" rgb="#0e1117" opacity="1.0"/> </layer>
+    <layer> <color element="background" rgb="#0e1117" opacity="1.0"/> </layer>
+    <layer> <color element="background" rgb="#0e1117" opacity="1.0"/> </layer>
+
+    <key_group>
+        <color element="fill"   rgb="#1e2533"/>
+        <color element="stroke" rgb="#2a3347"/>
+        <color element="label"  rgb="#e2e8f0"/>
+        <color element="fill" state="pressed" rgb="#3b82f6"/>
+        <color element="fill" state="active" rgb="#3b82f6"/>
+        <color element="fill" state="locked" rgb="#3b82f6"/>
+        icon0
+
+        <key_group>
+            <color element="fill"   rgb="#161b24"/>
+            <color element="stroke" rgb="#2a3347"/>
+            <color element="label"  rgb="#e2e8f0"/>
+            <color element="fill" state="pressed" rgb="#3b82f6"/>
+            <color element="fill" state="active" rgb="#3b82f6"/>
+            <color element="fill" state="locked" rgb="#3b82f6"/>
+            LFSH, RTSH, BKSP, TAB, RTRN, hide, layer,
+            layer0, layer1, layer2, layer3,
+            layer0.like_rtrn, layer1.like_rtrn, layer2.like_rtrn, layer3.like_rtrn,
+            LFSH.like_rtrn
+        </key_group>
+    </key_group>
+</color_scheme>
