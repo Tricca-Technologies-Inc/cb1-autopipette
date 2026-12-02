@@ -50,6 +50,11 @@ theme from #98) wasn't there.
 
 ## Also seen that day
 
-Generation 11 (`0g775…`, `dc2d3c0`, #94) was switched at 15:59. It left no
-`/var/log/tricca-switch` log, so it didn't go through the `switch` helper.
-That's harmless here, but it means that switch's health check never ran.
+Generation 11 (`0g775…`, `dc2d3c0`, #94) was switched at 15:59. **Correction
+(2026-12-02):** this section first said it left no `/var/log/tricca-switch`
+log. It did: the kiosk-UI session saw `switch-20261201T155722.log` at 15:57.
+That log, and this incident's own `switch-20261201T171938.log`, are now gone,
+and the two remaining switch logs are 0 bytes. The cause is that `/var/log`
+on Armbian is a 50 MB zram (`armbian-ramlog`), emptied by
+`armbian-truncate-logs` every 15 minutes and lost on any power-cycle. The
+switch helper's log isn't the postmortem trail it was designed to be (#101).

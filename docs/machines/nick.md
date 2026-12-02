@@ -1,9 +1,16 @@
 # nick
 
-## Current status (2026-12-01, evening)
+## Current status (2026-12-02)
+
+- **Deployed 2026-12-01 18:06:** cb1 `c30bdaf` (tricca-src `23cbdc7`, #100), system-manager generation 13, store path `15cjc4gnr5vha1x0v8avb870i99i8jha-system-manager`. It was primed from a workstation and switched under `systemd-run` by the kiosk-UI session. The kiosk unit is unchanged from generation 12, and it's in generation 13's closure.
+  - Checked 2026-12-02 12:24, after an owner power-cycle: all seven services `active`, Klipper `ready`, no failed units, checkout at `c30bdaf`.
+  - Nobody saw this switch's output: its log, `switch-20261201T180527.log`, is 0 bytes. See the next item.
+- **`/var/log` is in RAM.** `armbian-ramlog` mounts a 50 MB zram there, and `armbian-truncate-logs` empties `*.log` files every 15 minutes. Switch logs and the journal are lost on every power-cycle (#101). That's why each earlier boot's journal ends after 1–2 s, and why the reboots and network drops couldn't be diagnosed.
+
+## Status (2026-12-01, evening)
 
 - **Deployed 2026-12-01 17:22:** cb1 `1fc6038` (tricca-src `6f047eb`), system-manager generation 12, store path `22zbprvq39xqr1vrcc3mfjfpmhqkd1vx-system-manager`. It was primed from a workstation. The `switch` was cut off between registering and activating, then finished by running the profile's `bin/activate` by hand. See [the incident](../incidents/2026-12-01-nick-switch-cut-off-mid-activation.md).
-  - Generation 11 (15:59) was `dc2d3c0` (#94). It didn't go through the `switch` helper.
+  - Generation 11 (15:59) was `dc2d3c0` (#94); building `dc2d3c0` gives the same store path `0g775…`. It went through the `switch` helper (the kiosk-UI session saw `switch-20261201T155722.log`), but that log was later lost to the RAM-backed `/var/log` (#101).
   - Checked after activation: all seven services `active`, Klipper `ready`, no failed units, no WARN lines from activation.
 - **On-screen keyboard (#80):** works, and the look from #98 now comes from the store: the kiosk-owned Phone-based layout (no Ctrl/Alt/Win, move, settings or quit keys), a flat dark sans theme, 190 px high. The hand-copied prototype theme files were removed. Still to do: #80's acceptance checks, and the page keeping the focused field above the keyboard (kiosk-UI session, Tricca_AutoPipette).
 
