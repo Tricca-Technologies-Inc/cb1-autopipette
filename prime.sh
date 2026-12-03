@@ -12,13 +12,20 @@
 # the same network, not routed over the internet).
 set -euo pipefail
 
-usage() { echo "usage: ./prime.sh <machine-hostname-or-ip> [ssh-user]" >&2; exit 1; }
+usage() { echo "usage: ./prime.sh [--push-only] <machine-hostname-or-ip> [ssh-user]" >&2; exit 1; }
+
+# By default this also switches the machine to the build it pushed (issue
+# #106): `switch` there registers and activates that store path with no
+# flake evaluation on the CB1. --push-only stops after recording it, so
+# `switch` can be run on the machine later.
+PUSH_ONLY=
+if [ "${1:-}" = --push-only ]; then PUSH_ONLY=1; shift; fi
 
 HOST="${1:-}"; [ -n "$HOST" ] || usage
 SSH_USER="${2:-tricca}"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-echo "==> [1/4] checking workstation can build aarch64-linux (emulation)"
+echo "==> [1/5] checking workstation can build aarch64-linux (emulation)"
 if ! nix show-config 2>/dev/null | grep -E "^extra-platforms" | grep -q aarch64-linux; then
   cat >&2 <<'EOF'
 workstation is missing aarch64-linux build support -- one-time setup:
@@ -29,7 +36,7 @@ EOF
   exit 1
 fi
 
-echo "==> [2/4] checking $HOST's checkout matches this one"
+echo "==> [2/5] checking $HOST's checkout matches this one"
 # The machine's `switch` builds ITS checkout's systemConfigs.default. If
 # that isn't the exact tree built here, the push below (tens of minutes
 # over a hotspot for a fresh machine) primes a closure switch never asks
@@ -56,11 +63,11 @@ if [ "$LOCAL_REV" != "$REMOTE_REV" ]; then
 fi
 echo "    both at ${LOCAL_REV:0:7}"
 
-echo "==> [3/4] building systemConfigs.default (aarch64-linux, via emulation)"
+echo "==> [3/5] building systemConfigs.default (aarch64-linux, via emulation)"
 OUT_PATH=$(nix build "$REPO_DIR"#systemConfigs.default --print-out-paths)
 echo "    built: $OUT_PATH"
 
-echo "==> [4/4] pushing to $SSH_USER@$HOST"
+echo "==> [4/5] pushing to $SSH_USER@$HOST"
 # Needs $SSH_USER in the target's `nix.settings.trusted-users` (see
 # modules/nix-settings.nix) or the daemon on the far end rejects the push.
 # A machine bootstrapped before this repo's bootstrap.sh gained its own
@@ -124,4 +131,18 @@ EOF
 fi
 echo "    pushed: $OUT_PATH"
 
-echo "==> done -- on $HOST, run: switch   (finds this build already in the store, skips fetching it)"
+# Record what was pushed, with the commit it was built from: `switch` on the
+# machine activates exactly this path, and refuses if /opt/cb1-autopipette
+# has since moved to another commit. One SSH session, so sudo asks once.
+PRIMED="path=$OUT_PATH
+commit=$LOCAL_REV"
+if [ -n "$PUSH_ONLY" ]; then
+  echo "==> [5/5] recording the build on $HOST (--push-only: not switching)"
+  ssh -t ${NIX_SSHOPTS:-} "$SSH_USER@$HOST" \
+    "sudo mkdir -p /var/lib/tricca-switch && printf '%s\n' '$PRIMED' | sudo tee /var/lib/tricca-switch/primed >/dev/null"
+  echo "==> done -- on $HOST, run: switch"
+  exit 0
+fi
+echo "==> [5/5] switching $HOST to it (detached there; this only follows the log)"
+ssh -t ${NIX_SSHOPTS:-} "$SSH_USER@$HOST" \
+  "sudo mkdir -p /var/lib/tricca-switch && printf '%s\n' '$PRIMED' | sudo tee /var/lib/tricca-switch/primed >/dev/null && bash -lc switch"

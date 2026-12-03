@@ -96,7 +96,8 @@ non-login `ssh <rig> <command>` finds it.
 Defined in `modules/aliases.nix`, landed at `/etc/profile.d/tricca-aliases.sh`
 on every machine (log out/in after the first switch to pick them up):
 
-- `switch` — apply the flake to this machine (the only deploy command)
+- `switch [store-path]` — activate the build `prime.sh` pushed (issue #106; `prime.sh` normally runs it for you). Detached, no flake evaluation on the machine; rolls back if activation fails
+- `switch-eval` — the old switch that evaluates the flake on the CB1; fallback for a machine that wasn't primed (slow: 12-45 min on nick)
 - `splash-preview [secs]` — stop kiosk, show the splash, restore the kiosk
 - `ap-status` — status of the whole stack
 - `logs [unit]` — follow a unit's journal (default: autopipette)
@@ -276,8 +277,12 @@ that's switched in:
    ```
    ./prime.sh <machine-hostname-or-ip>
    ```
-   Builds `systemConfigs.default` locally and pushes the closure straight
-   into the machine's Nix store over SSH, with a progress line (elapsed
+   Builds `systemConfigs.default` locally, pushes the closure straight
+   into the machine's Nix store over SSH, records the pushed store path and
+   commit on the machine (`/var/lib/tricca-switch/primed`), then runs
+   `switch` there and follows its log to the health-check result
+   (`--push-only` stops after recording, for a `switch` later). The push
+   shows a progress line (elapsed
    time, MiB sent) if SSH key auth to the machine is set up
    (`ssh-copy-id tricca@<machine>`); silent with password auth. See
    [ADR-0009](docs/adr/0009-prime-workstation-build-push.md) and
@@ -293,8 +298,14 @@ that's switched in:
    for the `tricca` account) is set imperatively by `bootstrap.sh` on every
    machine now — nothing to set up by hand, unless priming a machine
    bootstrapped before 2026-09-08 (see `prime.sh`'s own error message if so).
-4. **On the machine**: `switch`. It finds the primed build already in the store and just activates it —
-   fast, and doesn't build or fetch anything itself.
+4. **That's the switch** (`prime.sh` ran it). `switch` registers and
+   activates the recorded store path, with no flake evaluation on the CB1,
+   detached in the `tricca-switch` unit so a dropped SSH session can't cut
+   it between register and activate. It refuses if `/opt/cb1-autopipette`
+   isn't on the commit the build came from (re-prime), and if activation
+   fails it re-activates the previous generation. Run `switch` on the
+   machine yourself after `prime.sh --push-only`. Logs persist in
+   `/var/lib/tricca-switch/` (`/var/log` is RAM-backed, #101).
 
 `switch` (and `bootstrap.sh`'s own first-switch step) actively **refuse**
 to proceed if the closure isn't already primed, rather than silently
@@ -303,8 +314,9 @@ repeatedly panicked a CB1's kernel under real write load, even on healthy
 hardware (see
 [docs/incidents/2026-09-08-card-swap-ethernet-fix-recurring-mmc-panic.md](docs/incidents/2026-09-08-card-swap-ethernet-fix-recurring-mmc-panic.md)
 and issue #22, closed 2026-09-24 without a root cause — priming is the
-permanent answer, not a stopgap). There's a genuine-emergency-only bypass,
-`FORCE_ON_DEVICE_SWITCH=1 switch`, that does exactly what `switch` used to
+permanent answer, not a stopgap). The evaluating switch survives as `switch-eval`,
+with a genuine-emergency-only bypass,
+`FORCE_ON_DEVICE_SWITCH=1 switch-eval`, that does exactly what `switch` used to
 do unconditionally — expect it to risk the same panic.
 
 Moonraker's update_manager is intentionally absent — this pull+prime+switch
@@ -342,8 +354,9 @@ match anything below.
   (including `flake.lock`) is the usual cause.
 - **A clean switch means "applied what it owns", not "machine matches repo".**
   Grep switch output for `WARN` — a skipped etc file is a warning, not an error.
-- **Run `switch` where a dropped connection can't kill it** (a real terminal,
-  `tmux`, or `systemd-run`). One killed between registering and activating
+- **`switch` runs itself detached** (the `tricca-switch` unit, issue #106);
+  `switch-eval` doesn't, so run that where a dropped connection can't kill it
+  (a real terminal, `tmux`, or `systemd-run`). One killed between registering and activating
   leaves the profile on the new generation while `/etc` and the services stay
   on the old one, and everything still reports `active`. To fix it, run
   `sudo systemd-run --collect /nix/var/nix/profiles/system-manager-profiles/system-manager/bin/activate`.
@@ -363,7 +376,8 @@ match anything below.
   `--print-out-paths` to confirm.
 - **Nix builds from a root-owned `/opt` repo require root** (libgit2 ownership
   check); keep the repo root-owned and use the helpers.
-- **`switch` (or `bootstrap.sh`) refusing with "Not primed yet"** is
+- **`switch` refusing with "Nothing primed" or "re-prime"**, or
+  `switch-eval`/`bootstrap.sh` refusing with "Not primed yet", is
   working as intended, not an error — run `./prime.sh <host>` from a
   workstation first. See "Updating machines after an app change" above.
 - **`warning: unknown setting 'eval-cores'/'lazy-trees'`** — harmless

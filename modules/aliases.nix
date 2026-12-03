@@ -10,6 +10,7 @@
   ioTuningApply,
   switchHealthSampler,
   switchHealthCheck,
+  triccaSwitch,
   webcamTool,
   ...
 }:
@@ -32,7 +33,11 @@ in
     environment.etc."profile.d/tricca-aliases.sh".text = ''
       # Tricca AutoPipette shell helpers (nix-managed — edit in the deploy repo)
 
-      # Apply the flake to this machine. Pinned to the exact system-manager
+      # `switch-eval`: the pre-#106 switch, kept as a fallback for a machine
+      # that wasn't primed from a workstation. It evaluates the flake on the
+      # CB1 twice (the primed check and system-manager's own --flake build),
+      # which is what made a switch take 12-45 min at load 12-16 on nick.
+      # Use `switch` (below) instead. Apply the flake to this machine. Pinned to the exact system-manager
       # rev in flake.lock (bump: nix flake update system-manager) -- an
       # unpinned `nix run github:numtide/system-manager` floats to upstream's
       # latest commit, which can drift out of sync with the system-manager
@@ -69,7 +74,7 @@ in
       # synced to disk) for the duration, logged alongside switch's own
       # output under /var/log/tricca-switch/ -- so a freeze leaves a
       # postmortem trail instead of nothing.
-      switch() {
+      switch-eval() {
         # Require the closure to already be primed from a workstation
         # (./prime.sh) -- an on-device build/fetch of this size has
         # repeatedly panicked nick's kernel (hung_task/mmc_rescan/
@@ -92,15 +97,15 @@ in
             echo "Not primed yet." >&2
             echo "From a WORKSTATION checkout of this repo, on the SAME NETWORK, run:" >&2
             echo "    ./prime.sh <this machine's IP or hostname> tricca" >&2
-            echo "then run switch again -- it picks up from here." >&2
+            echo "then run switch (not switch-eval) -- prime.sh starts it for you." >&2
             echo "Emergency-only bypass (this is the exact path that has" >&2
             echo "panicked nick's kernel before -- see issue #22):" >&2
-            echo "    FORCE_ON_DEVICE_SWITCH=1 switch" >&2
+            echo "    FORCE_ON_DEVICE_SWITCH=1 switch-eval" >&2
             return 1
           fi
         fi
 
-        local logdir=/var/log/tricca-switch
+        local logdir=/var/lib/tricca-switch
         sudo mkdir -p "$logdir"
         sudo find "$logdir" -maxdepth 1 -name '*.log' -mtime +30 -delete
         sudo find "$logdir" -maxdepth 1 -name '*.stop' -mmin +60 -delete
@@ -128,6 +133,39 @@ in
         fi
         echo "Log: $logfile"
         return $rc
+      }
+
+      # Activate the build prime.sh pushed (issue #106): no flake evaluation
+      # on the CB1. prime.sh records the store path and the commit it was
+      # built from in /var/lib/tricca-switch/primed; with no argument this
+      # activates that path, and only while /opt/cb1-autopipette is still on
+      # that commit. `switch <store-path>` activates a given path instead.
+      # The work runs detached in the `tricca-switch` unit
+      # (scripts/tricca-switch.sh): register and activate together, so a
+      # dropped SSH session can't cut between them (2026-12-01 incident).
+      # This shell only follows the log; Ctrl+C stops the view, not the
+      # switch. A failed activate rolls back to the previous generation.
+      # Manual recovery: sudo /nix/var/nix/profiles/system-manager-profiles/system-manager/bin/activate
+      switch() {
+        if systemctl is-active -q tricca-switch; then
+          echo "A switch is already running: systemctl status tricca-switch" >&2
+          return 1
+        fi
+        local logdir=/var/lib/tricca-switch
+        sudo mkdir -p "$logdir"
+        sudo find "$logdir" -maxdepth 1 -name 'switch-*' -mtime +30 -delete
+        local logfile; logfile="$logdir/switch-$(date +%Y%m%dT%H%M%S).log"
+        sudo systemd-run --unit=tricca-switch --collect --quiet ${triccaSwitch} "$logfile" "$@" || return 1
+        local i pid
+        for i in $(seq 1 30); do sudo test -e "$logfile" && break; sleep 1; done
+        pid=$(systemctl show -p MainPID --value tricca-switch 2>/dev/null)
+        if [ -n "$pid" ] && [ "$pid" != 0 ]; then
+          sudo tail -n +1 -f --pid="$pid" "$logfile"
+        else
+          sudo cat "$logfile"
+        fi
+        echo "Log: $logfile"
+        [ "$(sudo sed -n 's/^RESULT: //p' "$logfile" | tail -1)" = ok ]
       }
 
       # Preview the boot splash for N seconds (default 5), then restore the kiosk
