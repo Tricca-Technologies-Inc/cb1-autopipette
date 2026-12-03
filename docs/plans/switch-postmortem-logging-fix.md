@@ -3,6 +3,13 @@
 **Status:** approved, not yet implemented, and **partly overtaken by events.**
 Written 2026-09-03 after nick's tenth failed switch attempt.
 
+> **Update 2026-12-03.** Decision 7's move is done: PR #107 (issue #106)
+> writes switch logs and health samples to `/var/lib/tricca-switch/`
+> (`/var/log` is RAM-backed, #101). The same PR removed the on-device flake
+> evaluation, so a switch now takes about 30 s on nick and the long, loaded
+> window this plan was meant to record is mostly gone. The UDP streaming and
+> receiver parts are still not built.
+
 > **Update, later on 2026-09-03 — read this before implementing.** nick's SD
 > card was finally benchmarked and is the root cause: 2.5–3.0 MB/s sequential
 > write, ~2.9 s average write-request latency, against 23.8 MB/s reads at the
