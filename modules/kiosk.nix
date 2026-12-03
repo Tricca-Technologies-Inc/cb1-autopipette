@@ -16,10 +16,9 @@ let
   user = "pipette";
   url = "http://127.0.0.1:8000"; # keep in sync with modules/autopipette.nix
 
-  # Onboard theme and colour scheme (issue #80). They live in one store
-  # directory because onboard finds a theme's <color_scheme> by name next
-  # to the theme file. The colours are provisional: they copy the kiosk
-  # UI's current dark palette until the rebrand palette is chosen.
+  # Onboard theme and colour scheme (issue #80). The colours are
+  # provisional: they copy the kiosk UI's current dark palette until the
+  # rebrand palette is chosen.
   onboardTheme = ./onboard;
 
   # writeScript, NOT writeText: xinit execs this file as the X client, so it
@@ -80,7 +79,18 @@ let
           "$ob_layouts/Phone.onboard" > "$ob_dir/TriccaKiosk.onboard"
         /usr/bin/gsettings set org.onboard layout "$ob_dir/TriccaKiosk.onboard"
       fi
-      /usr/bin/gsettings set org.onboard theme ${onboardTheme}/TriccaKiosk.theme
+      # onboard looks up a theme's <color_scheme> BY NAME in
+      # ~/.local/share/onboard/themes and /usr/share/onboard/themes, not
+      # next to the theme file. If it's missing there, onboard crashes at
+      # startup with FileNotFoundError, and the kiosk runs with no keyboard
+      # (nick, 2026-12-02). Link both files in from the store on every
+      # start, and point the color-scheme key at the store copy too.
+      ob_themes="$HOME/.local/share/onboard/themes"
+      /usr/bin/mkdir -p "$ob_themes"
+      /usr/bin/ln -sfn ${onboardTheme}/TriccaKiosk.theme "$ob_themes/TriccaKiosk.theme"
+      /usr/bin/ln -sfn ${onboardTheme}/TriccaKiosk.colors "$ob_themes/TriccaKiosk.colors"
+      /usr/bin/gsettings set org.onboard theme "$ob_themes/TriccaKiosk.theme"
+      /usr/bin/gsettings set org.onboard.theme-settings color-scheme "$ob_themes/TriccaKiosk.colors"
       # 190 of the screen's 480 px; the page keeps the focused field visible.
       /usr/bin/gsettings set org.onboard.window.landscape dock-height 190
       /usr/bin/gsettings set org.onboard.keyboard audio-feedback-enabled false
