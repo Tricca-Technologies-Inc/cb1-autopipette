@@ -220,6 +220,17 @@
         }:$PATH
         exec ${pkgs.bash}/bin/bash ${./scripts/switch-health-check.sh} "$@"
       '';
+      # The `switch` alias's detached body (issue #106): registers and
+      # activates a primed store path, no flake evaluation on the CB1. Host
+      # PATH for systemctl/git/coreutils (rule 1), plus the Nix profile for
+      # the nix-env that `register-profile` runs.
+      triccaSwitch = pkgs.writeShellScript "tricca-switch" ''
+        export PATH=/nix/var/nix/profiles/default/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+        export TRICCA_SWITCH_IO_TUNING=${ioTuningApply}
+        export TRICCA_SWITCH_SAMPLER=${switchHealthSampler}
+        export TRICCA_SWITCH_HEALTH=${switchHealthCheck}
+        exec ${pkgs.bash}/bin/bash ${./scripts/tricca-switch.sh} "$@"
+      '';
       # The `webcam` helper (issue #81, modules/aliases.nix). v4l2-ctl/curl/jq
       # from nixpkgs; systemctl stays the host's.
       webcamTool = pkgs.writeShellScript "webcam" ''
@@ -268,6 +279,7 @@
             ioTuningApply
             switchHealthSampler
             switchHealthCheck
+            triccaSwitch
             webcamTool
             ;
         };
@@ -398,6 +410,11 @@
         # /dev/serial/by-id and a temp printer.cfg.
         # The `switch` alias's health summary (issue #69), against fake
         # curl/systemctl/journalctl.
+        # The detached switch body (issue #106), with fake store paths.
+        tricca-switch = pkgs.runCommand "tricca-switch" { } ''
+          ${pkgs.bash}/bin/bash ${./tests/tricca-switch.test.sh} ${./scripts/tricca-switch.sh}
+          touch $out
+        '';
         switch-health-check = pkgs.runCommand "switch-health-check" { nativeBuildInputs = [ pkgs.jq ]; } ''
           ${pkgs.bash}/bin/bash ${./tests/switch-health-check.test.sh} ${./scripts/switch-health-check.sh}
           touch $out

@@ -120,11 +120,12 @@ built it doubles as design history, and README.md is the operator doc.
   `flash-manta` (reflash the Manta board firmware, see Architecture),
   `flash-octopus` (same for the Octopus V1.1, keyed to printer.cfg's exact
   `[mcu octopus]` serial; unverified on hardware until issue #50 closes)
-- **Always prime before switch, on every machine** — `switch` refuses
-  otherwise: `./prime.sh <host> [ssh-user]` from a WORKSTATION checkout
-  first — builds `systemConfigs.default` there, pushes the closure over
-  local-network SSH, so `switch` on the machine finds it already built and
-  just activates it. See ADR-0009 (2026-09-08 update: this is enforced by
+- **Deploy = `./prime.sh <host> [ssh-user]` from a WORKSTATION checkout** —
+  builds `systemConfigs.default` there, pushes the closure over
+  local-network SSH, records the store path + commit on the machine, and
+  runs `switch` there: register + activate of that path, detached, no flake
+  evaluation on the CB1 (issue #106). `--push-only` to switch later.
+  `switch-eval` is the old evaluating switch, for an unprimed machine only. See ADR-0009 (2026-09-08 update: this is enforced by
   tooling now, not just recommended for slow links). Proven on `nick`
   2026-09-08, twice, clean both times.
 - Format/lint (CI `lint` job enforces it): `nix shell --inputs-from . nixpkgs#nixfmt -c nixfmt $(git ls-files '*.nix')`;
