@@ -1,5 +1,15 @@
 # nick
 
+## Status (2026-12-03)
+
+- **The Manta M8P's HDMI connector was torn off** by accident (2026-12-03). The kiosk touchscreen (BTT HDMI5) has no picture now. Its USB touch input still enumerates (`04d9:8030 BTT-HDMI5`).
+  - There is no software fix. The CB1 (H616) has a single HDMI output, `card0-HDMI-A-1`, routed only to that connector; it now reads `disconnected`. No other HDMI, DSI or SPI display output is wired up on this board.
+  - Fix in hardware: repair or replace the connector, or swap the M8P. Until then use the kiosk through an SSH tunnel (below). Klipper, Moonraker and tapd are unaffected.
+- **Network: moved to the lab router `TP-Link_B2B8`** (TL-WR841N, 192.168.0.0/24; the password is on the router label). nick got 192.168.0.110 by DHCP. The NetworkManager profile `TP-Link_B2B8` has autoconnect priority 20; `JamesPhoneNet` (10) stays as the fallback.
+  - `wlan1` is a virtual interface on the same chip as `wlan0` (MACs `de:84:03:96:b2:93` and `dc:84:03:96:b0:93`), not a second radio. It can't join a network on another channel: trying knocked `wlan0` off JamesPhoneNet until a power-cycle. Change networks on `wlan0`, under `systemd-run` with a timed fallback to the old network.
+  - The kiosk listens on loopback only. From a desktop on the same router: `ssh -N -L 8000:127.0.0.1:8000 tricca@192.168.0.110`, then open `http://localhost:8000`.
+  - The address isn't reserved on the router yet, so it may change.
+
 ## Current status (2026-12-02)
 
 - **Deployed 2026-12-01 18:06:** cb1 `c30bdaf` (tricca-src `23cbdc7`, #100), system-manager generation 13, store path `15cjc4gnr5vha1x0v8avb870i99i8jha-system-manager`. It was primed from a workstation and switched under `systemd-run` by the kiosk-UI session. The kiosk unit is unchanged from generation 12, and it's in generation 13's closure.
