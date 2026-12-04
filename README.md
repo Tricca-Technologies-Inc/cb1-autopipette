@@ -33,6 +33,7 @@ flake.nix                       inputs + systemConfigs.default
 bootstrap.sh                    ALL imperative steps; run once per machine (interactive)
 prime.sh                        WORKSTATION-side: build + push a closure to a machine, see below
 scripts/write-mcu-serials.sh    bootstrap's [mcu]/[mcu octopus] serial detection; re-runnable
+scripts/local-config.sh         the `local-config` helper: local config as a git checkout
 tests/                          off-device tests, run as flake checks
 .github/workflows/ci.yml        builds systemConfigs.default + packages for real, required on main
 modules/base.nix                platform + shared packages
@@ -43,6 +44,7 @@ modules/mainsail.nix            mainsail static files via nginx on :80
 modules/autopipette.nix         FastAPI backend on :8000
 modules/kiosk.nix               chromium kiosk on tty1; splash handoff
 modules/aliases.nix             shell helpers in /etc/profile.d (fleet-wide)
+modules/local-config.nix        operator access to tapd's local config (~/.config/tricca-autopipette)
 modules/nix-settings.nix        trusted-users grant for prime.sh's push (see below)
 pkgs/tricca-autopipette.nix     python package from tricca-src
 pkgs/aiohttp.nix                security bump over pinned nixpkgs (#59)
@@ -121,6 +123,9 @@ on every machine (log out/in after the first switch to pick them up):
   never reaches DFU, use the SD-card fallback under Troubleshooting.
 - `webcam setup [device]` / `webcam status` / `webcam off` — set up, check
   and turn off the deck camera stream (see "Deck camera" below)
+- `local-config setup [branch]` / `local-config status` — make this
+  machine's local config a git checkout of its branch (default: the
+  hostname) in the local-config repo (see "Local config" below)
 - Both flash helpers refuse if more than one STM32 DFU device (`0483:df11`)
   is present: the M8P and the Octopus share that ID in ROM DFU, so it can't
   tell them apart. `dfu-util` is also installed system-wide for manual
@@ -356,10 +361,51 @@ wifi (`nmcli device status` — the rtl8189fs driver is the likely casualty),
 the stack (`ap-status`), and the kiosk. The previous kernel remains bootable
 from u-boot if a regression bites.
 
+## Local config
+
+Each machine's own tapd config (system profiles, deck and drawer
+locations, its own protocols) lives in tapd's local config root,
+`/var/lib/autopipette/.config/tricca-autopipette`, and is linked at
+`~/.config/tricca-autopipette` for `tricca`
+(`modules/local-config.nix`). `tricca` is in the `pipette` group, the tree
+is group-writable, and tapd writes with `UMask=0002`, so files edited by
+hand or by tapd (kiosk Settings, `save_locations`) stay editable by both.
+Log out and back in after the first switch for the group to apply.
+
+```
+~/.config/tricca-autopipette/
+├── system/      # default_system.json, active.json -> the active profile
+├── locations/   # deck and drawer stops
+└── protocols/   # this machine's protocols (override the shared ones)
+```
+
+The shared defaults under `/var/lib/autopipette/config` and
+`/var/lib/autopipette/protocols` are seeded from Tricca_AutoPipette on first
+boot; change a machine by adding a same-named file to the local root, not
+by editing those.
+
+The local root is tracked in the private
+`Tricca-Technologies-Inc/tricca-autopipette-local-config` repo, one branch
+per machine. Once per machine, as `tricca`:
+
+```sh
+local-config setup        # makes ~/.ssh/tricca-local-config, prints a gh command
+# on a workstation with write access to the repo, run the printed
+#   gh repo deploy-key add - --allow-write ...
+local-config setup        # again: checks out the branch over the existing files
+```
+
+The deploy key reaches only that repo. `setup` never overwrites existing
+files: anything that differs from the branch shows in `git status`. A
+machine with no branch yet starts one from `main`. After that it's plain
+git in `~/.config/tricca-autopipette` (commit, `git push`, `git pull`), then
+restart tapd (`sudo systemctl restart tapd`) for it to re-read the files.
+
 ## Per-machine state (never in the repo)
 
 hostname · wifi credentials (NetworkManager) · MCU serial IDs (M8P, Octopus) ·
-deck camera settings (`/etc/tricca-webcam.env`) · SAVE_CONFIG calibration values · TLS/tailscale identities if added.
+deck camera settings (`/etc/tricca-webcam.env`) · the local-config deploy key (`~tricca/.ssh/tricca-local-config`) ·
+SAVE_CONFIG calibration values · TLS/tailscale identities if added.
 Everything else must come from this repo — if a machine works and the repo
 doesn't say why, that's a bug in the repo.
 

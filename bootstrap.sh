@@ -199,5 +199,7 @@ echo "  3. camera: set up above if one was plugged in -- otherwise, or if it"
 echo "             warned, run 'webcam setup' after the reboot (README 'Deck camera')"
 echo "  4. reboot, then log in again — shell helpers (switch, splash-preview, ...) load"
 echo "             from /etc/profile.d/tricca-aliases.sh; see README 'Shell helpers'"
+echo "  5. config: after logging in again, run 'local-config setup' as tricca and add"
+echo "             the deploy key it prints (README 'Local config')"
 echo
 echo "verify: nmcli device status   # wlan0 should read 'disconnected' or 'connected'"

@@ -243,6 +243,17 @@
         }:$PATH
         exec ${pkgs.bash}/bin/bash ${./scripts/webcam.sh} "$@"
       '';
+      # The `local-config` helper (modules/local-config.nix): git and ssh
+      # from nixpkgs, everything else the host's.
+      localConfigTool = pkgs.writeShellScript "local-config" ''
+        export PATH=${
+          pkgs.lib.makeBinPath [
+            pkgs.git
+            pkgs.openssh
+          ]
+        }:$PATH
+        exec ${pkgs.bash}/bin/bash ${./scripts/local-config.sh} "$@"
+      '';
     in
     {
       # Applied with the `switch` shell alias (modules/aliases.nix), which
@@ -263,6 +274,7 @@
           ./modules/nix-settings.nix
           ./modules/io-tuning.nix
           ./modules/webcam.nix
+          ./modules/local-config.nix
         ];
         specialArgs = {
           inherit
@@ -281,6 +293,7 @@
             switchHealthCheck
             triccaSwitch
             webcamTool
+            localConfigTool
             ;
         };
       };
@@ -424,6 +437,12 @@
         # fake v4l2-ctl/systemctl/curl.
         webcam = pkgs.runCommand "webcam" { } ''
           ${pkgs.bash}/bin/bash ${./tests/webcam.test.sh} ${./scripts/webcam.sh}
+          touch $out
+        '';
+
+        # The `local-config` helper, against a local bare repo (no network).
+        local-config = pkgs.runCommand "local-config" { nativeBuildInputs = [ pkgs.git ]; } ''
+          ${pkgs.bash}/bin/bash ${./tests/local-config.test.sh} ${./scripts/local-config.sh}
           touch $out
         '';
 
