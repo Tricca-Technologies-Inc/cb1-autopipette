@@ -9,8 +9,14 @@
   - `wlan1` is a virtual interface on the same chip as `wlan0` (MACs `de:84:03:96:b2:93` and `dc:84:03:96:b0:93`), not a second radio. It can't join a network on another channel: trying knocked `wlan0` off JamesPhoneNet until a power-cycle. Change networks on `wlan0`, under `systemd-run` with a timed fallback to the old network.
   - The kiosk listens on loopback only. From a desktop on the same router: `ssh -N -L 8000:127.0.0.1:8000 tricca@192.168.0.110`, then open `http://localhost:8000`.
   - The address isn't reserved on the router yet, so it may change.
+- **Deployed 2026-12-03 13:13:** cb1 `459d406` (tricca-src `86ba739`, #105; plus #104 and #107), system-manager generation 14, store path `xksz3hb4d9jwhjg03s6rrlm090n68cay-system-manager`. This is the first switch without a flake evaluation on nick (#106): `prime.sh --push-only` from a workstation, `/var/lib/tricca-switch/primed` written by hand (sudo had no TTY), then the new build's own `tricca-switch` script run under `systemd-run`. It took about 30 s, with register and activate taking 19 s, against 12–45 min for the old evaluating switch.
+  - Log: `/var/lib/tricca-switch/switch-20261203T131339.log` (persistent now), ending `RESULT: ok`.
+  - Checked after the switch: profile on generation 14, `/etc/systemd/system/kiosk.service` and the running xinit's `kiosk-xinitrc` both from generation 14's closure, Klipper `ready`, all seven services `active`, onboard running.
+  - #104 is live: the kiosk links onboard's theme into `~pipette/.local/share/onboard/themes` on every start, replacing the links made by hand on 2026-12-02.
+- **The 12:04 deploy of `12fc012` never activated.** It used the old evaluating `switch`, was still in its first flake eval after about an hour (load 16+, SSH timing out at the banner, Moonraker silent for about 20 min), and the owner power-cycled nick at about 13:00. Nothing was registered: generation 13 stayed consistent. The log was in the RAM-backed `/var/log` and was lost.
+- **Unexplained reboot at about 11:10.** No switch was running. The logs were lost to the RAM-backed `/var/log` (#101). onboard came back up after it, on the hand-made theme links.
 
-## Current status (2026-12-02)
+## Status (2026-12-02)
 
 - **Deployed 2026-12-01 18:06:** cb1 `c30bdaf` (tricca-src `23cbdc7`, #100), system-manager generation 13, store path `15cjc4gnr5vha1x0v8avb870i99i8jha-system-manager`. It was primed from a workstation and switched under `systemd-run` by the kiosk-UI session. The kiosk unit is unchanged from generation 12, and it's in generation 13's closure.
   - Checked 2026-12-02 12:24, after an owner power-cycle: all seven services `active`, Klipper `ready`, no failed units, checkout at `c30bdaf`.

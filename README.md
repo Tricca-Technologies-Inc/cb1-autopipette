@@ -305,7 +305,29 @@ that's switched in:
    isn't on the commit the build came from (re-prime), and if activation
    fails it re-activates the previous generation. Run `switch` on the
    machine yourself after `prime.sh --push-only`. Logs persist in
-   `/var/lib/tricca-switch/` (`/var/log` is RAM-backed, #101).
+   `/var/lib/tricca-switch/` (`/var/log` is RAM-backed, #101). On nick,
+   the whole switch takes about 30 s (2026-12-03), against 12–45 min for
+   `switch-eval`. Run `prime.sh` from a real terminal: its last step asks
+   for the machine's sudo password, which fails if there's no TTY (from a
+   script or an agent, use `--push-only` and start the switch over SSH).
+
+   **First deploy to a machine still on a generation from before #107**
+   (`switch` there is still the old evaluating one, so plain `prime.sh`
+   would run a full 12–45 min flake eval on the CB1): bootstrap it once
+   with the new build's own switch script.
+   ```
+   ./prime.sh --push-only <machine>            # push + record the build
+   # find the new build's switch script (store path printed by prime.sh):
+   nix-store -qR /nix/store/<…>-system-manager | grep -- '-tricca-switch$'
+   # on the machine:
+   sudo systemd-run --unit=tricca-switch --collect /nix/store/<…>-tricca-switch \
+     /var/lib/tricca-switch/switch-$(date +%Y%m%dT%H%M%S).log
+   sudo tail -f /var/lib/tricca-switch/switch-*.log   # ends with RESULT: ok
+   ```
+   If `--push-only` couldn't record the build (no TTY for sudo), write
+   `/var/lib/tricca-switch/primed` by hand: two lines, `path=<store path>`
+   and `commit=<full commit hash>`. After this one time, plain
+   `./prime.sh <machine>` works.
 
 `switch` (and `bootstrap.sh`'s own first-switch step) actively **refuse**
 to proceed if the closure isn't already primed, rather than silently

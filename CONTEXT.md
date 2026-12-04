@@ -35,10 +35,13 @@ in this repo.
 The single deploy operation: applying this repo's pinned flake to a machine
 via system-manager (the `switch` shell alias). The only way config changes
 take effect — `git pull` alone changes nothing on a machine until followed
-by `switch`. Switch only activates: it refuses to run unless the machine
-was **primed** first (closure already in the store), since building or
-fetching on-device has panicked a CB1's kernel (issue #22).
-`FORCE_ON_DEVICE_SWITCH=1` is the emergency-only bypass.
+by `switch`. Switch only activates: since issue #106 it registers and
+activates the exact store path `prime.sh` pushed and recorded, with no flake
+evaluation on the machine, detached in the `tricca-switch` unit. It refuses
+unless the machine was **primed** first and is still on the commit the build
+came from, since building or fetching on-device has panicked a CB1's kernel
+(issue #22). The old evaluating form survives as `switch-eval`, with
+`FORCE_ON_DEVICE_SWITCH=1` as its emergency-only bypass.
 _Avoid_: deploy, apply, provision — "switch" is the actual command name.
 
 **Prime**:
