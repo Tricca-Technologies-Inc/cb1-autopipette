@@ -82,3 +82,37 @@ The "required on `main` from day one" part lapsed: `flake-check` was
 dropped from branch protection's required checks on 2026-08-18 because
 runs were too slow, and is still off. Re-enable once native runs prove
 fast.
+
+## Update, 2026-12-04: docs-only skip, store cache, weekly cold build
+
+Correction to the paragraph above: `lint` and `flake-check` have both been
+required on `main` again since 2026-09-24. Native runs took about 5–6 min
+(2026-12-02 to 12-04), split evenly between `nix flake check` (which builds
+every `checks.*`, both firmwares included) and the `systemConfigs.default`
+build. About 2 min of the second half was the system-manager Rust CLI
+compiling from source on every run, since each run started from an empty
+`/nix/store` and our `follows` keeps that CLI out of every public cache.
+
+Three changes:
+
+- **Docs-only changes skip the build.** If every changed file is under
+  `docs/` or ends in `.md`, `flake-check` skips its Nix steps and passes.
+  The job itself still runs, because a required check that never reports
+  stays pending forever. No derivation reads those files (`.md` paths
+  appear in `.nix` files only as comments). Scheduled runs, manual runs,
+  and any diff the job can't compute always build.
+- **`/nix/store` is cached** with `nix-community/cache-nix-action`. The
+  cache is saved only from pushes to `main`, so PRs restore main's latest
+  store and don't churn the repo's 10 GB cache quota. Correctness doesn't
+  change: Nix rebuilds anything whose derivation hash changed, so a stale
+  cache costs time, never a wrong result.
+- **A weekly cold build** (Mondays, plus `workflow_dispatch` with
+  `cold: true`) runs without the cache. It restores what caching takes away:
+  proof that the closure still builds from nothing, for example that no
+  upstream source tarball has disappeared. Such a failure can now go
+  unnoticed on PRs for up to a week.
+
+Rejected: dropping `system-manager.inputs.nixpkgs.follows` so the CLI comes
+from `cache.numtide.com`. It saves the same time but puts a second nixpkgs
+into the closure, which means a bigger push to the CB1, more SD-card writes,
+and the CLI/library drift behind the 2026-07-30 incident.

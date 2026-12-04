@@ -3,17 +3,35 @@ name: CI
 # Full real builds, not eval-only -- see ADR-0008. `nix flake check` alone
 # never touches `systemConfigs` (it's outside Nix's recognized flake schema),
 # so that gets its own explicit build step below.
+#
+# Speed-ups (ADR-0008, 2026-12-04 update):
+# - docs-only changes skip the build steps (the job still runs and passes,
+#   since `flake-check` is a required check and a skipped job would leave it
+#   pending forever);
+# - /nix/store is cached between runs, saved only from main, so PRs reuse
+#   main's last build instead of recompiling the system-manager CLI etc.;
+# - a weekly scheduled run builds cold (no cache) to prove the closure still
+#   builds from scratch -- e.g. that no upstream source has vanished.
 
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 9 * * 1" # Mondays 09:17 UTC, cold build
   workflow_dispatch:
+    inputs:
+      cold:
+        description: "Build without the Nix store cache"
+        type: boolean
+        default: false
 
 # A new push to a branch/PR supersedes its still-running build; each run is
 # a full closure build, so there's no value in finishing the stale one.
+# event_name keeps the weekly cold run from cancelling (or being cancelled
+# by) a push to main.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
@@ -48,19 +66,67 @@ jobs:
     # system-manager Rust CLI alone took ~52 min of a ~54 min run
     # (2026-09-09); see ADR-0008's 2026-09-23 update.
     runs-on: ubuntu-26.04-arm
+    env:
+      COLD: ${{ github.event_name == 'schedule' || inputs.cold == true }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the docs-only check diffs against the base commit
+
+      # build=false only when every changed file is under docs/ or is a *.md
+      # file; nothing in either is read by any derivation (*.md paths appear
+      # in .nix files only as comments). Scheduled and manual runs always
+      # build, and so does anything this can't diff (e.g. an unreachable
+      # `before` after a force push): unknown means build.
+      - name: Detect docs-only change
+        id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          case "$EVENT" in
+            pull_request) base="$PR_BASE" ;;
+            push) base="$PUSH_BEFORE" ;;
+            *) base="" ;;
+          esac
+          build=true
+          if [ -n "$base" ] && files=$(git diff --name-only "$base" HEAD); then
+            echo "changed files:"; echo "$files"
+            if [ -n "$files" ] && ! grep -qvE '^docs/|\.md$' <<<"$files"; then
+              build=false
+              echo "docs-only change: skipping the build steps"
+            fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
 
       - name: Install Nix
+        if: steps.changes.outputs.build == 'true'
         uses: cachix/install-nix-action@v32
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
 
+      # Restores the newest main-branch store (exact key, else newest by
+      # prefix). Nix still rebuilds anything whose derivation hash changed,
+      # so a stale cache only costs time, never correctness. Saved only from
+      # pushes to main, so per-PR caches don't churn the 10 GB repo quota;
+      # the closure's ./result symlink is a GC root, so the size cap below
+      # drops build-only leftovers first.
+      - name: Nix store cache
+        if: steps.changes.outputs.build == 'true' && env.COLD != 'true'
+        uses: nix-community/cache-nix-action@v7.0.2
+        with:
+          primary-key: nix-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock', '**/*.nix') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-${{ runner.arch }}-
+          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          gc-max-store-size-linux: 5G
+
       # Evaluates packages.aarch64-linux.* and the flake's general schema.
       # It does NOT build packages (only `checks.*` get built) -- they're
       # built below anyway, as part of systemConfigs.default's closure.
       - name: nix flake check
+        if: steps.changes.outputs.build == 'true'
         run: nix flake check --all-systems
 
       # systemConfigs is a system-manager output, not part of Nix's flake
@@ -69,4 +135,5 @@ jobs:
       # machine spec. -L prints each derivation's build log, prefixed with
       # its name, so a slow build shows up in the (timestamped) job log.
       - name: Build systemConfigs.default
+        if: steps.changes.outputs.build == 'true'
         run: nix build -L .#systemConfigs.default --print-out-paths
