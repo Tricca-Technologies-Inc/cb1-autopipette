@@ -19,8 +19,9 @@
 # branch without touching the working tree, so any difference from the
 # branch shows up in `git status` to review, commit or discard.
 #
-# LOCAL_ROOT, REMOTE, SSH_DIR, REQUIRE_GROUP and HOSTNAME_CMD override the
-# real values; only the tests use them.
+# LOCAL_ROOT, REMOTE, SSH_DIR, REQUIRE_GROUP, SHARED and HOSTNAME_CMD
+# override the real values; only the tests use them (a build sandbox can't
+# set the setgid bit --shared=group needs).
 set -euo pipefail
 
 REPO=Tricca-Technologies-Inc/tricca-autopipette-local-config
@@ -31,6 +32,7 @@ KEY="$SSH_DIR/tricca-local-config"
 REMOTE="${REMOTE:-git@$HOST_ALIAS:$REPO.git}"
 REQUIRE_GROUP="${REQUIRE_GROUP-pipette}"
 HOSTNAME_CMD="${HOSTNAME_CMD:-hostname}"
+SHARED="${SHARED:-group}"
 
 say() { echo "    $*"; }
 warn() { echo "    $*" >&2; }
@@ -82,7 +84,7 @@ setup() {
 
   cd "$LOCAL_ROOT"
   if [ ! -d .git ]; then
-    git init -q --shared=group -b "$branch"
+    git init -q --shared="$SHARED" -b "$branch"
     git remote add origin "$REMOTE"
   fi
   git config user.name >/dev/null || git config user.name "$($HOSTNAME_CMD) operator"

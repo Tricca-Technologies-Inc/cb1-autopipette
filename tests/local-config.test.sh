@@ -34,7 +34,7 @@ git clone -q "$WORK/remote.git" "$WORK/seed" 2>/dev/null
 )
 
 run() {
-  LOCAL_ROOT="$1" REMOTE="$WORK/remote.git" REQUIRE_GROUP="" \
+  LOCAL_ROOT="$1" REMOTE="$WORK/remote.git" REQUIRE_GROUP="" SHARED=umask \
     HOSTNAME_CMD="echo ${2:-nick}" bash "$SCRIPT" setup "${@:3}"
 }
 
@@ -49,7 +49,10 @@ echo "$out" | grep -q "checked out nick" || fail "no checkout message: $out"
 [ "$(git -C "$root" branch --show-current)" = nick ] || fail "branch isn't nick"
 [ "$(git -C "$root" rev-parse --abbrev-ref '@{u}')" = origin/nick ] || fail "no upstream"
 [ -z "$(git -C "$root" status --porcelain)" ] || fail "matching files show as changed"
-[ "$(git -C "$root" config core.sharedRepository)" = 1 ] || fail "not a shared repo"
+# SHARED reaches git init (the rig's default is group; a build sandbox
+# can't set the setgid bit that needs, so the tests use umask, which git
+# records as no setting at all).
+[ -z "$(git -C "$root" config core.sharedRepository || true)" ] || fail "SHARED not passed to git init"
 
 # A second run leaves it alone.
 out=$(run "$root")
