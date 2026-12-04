@@ -68,6 +68,18 @@ genuine emergency, printing a loud warning that it's the exact path known
 to panic nick. Full write-up:
 [docs/incidents/2026-09-08-card-swap-ethernet-fix-recurring-mmc-panic.md](../incidents/2026-09-08-card-swap-ethernet-fix-recurring-mmc-panic.md).
 
+**Update 2026-12-03 (issue #106, PR #107).** The `nix build --dry-run` gate
+and system-manager's own `switch --flake` both evaluated the whole flake on
+the 1 GB CB1, which took 12–45 min at load 12–16 on nick. On 2026-12-03 one
+such switch was still in its first eval after an hour and nick was
+power-cycled. Now `prime.sh` records the pushed store path and its commit on
+the machine (`/var/lib/tricca-switch/primed`) and runs `switch`, which only
+checks that the path exists and the checkout is on that commit, then runs the
+path's own `bin/register-profile` and `bin/activate`, detached. The gate is
+still enforced, without any evaluation. First run on nick: about 30 s
+end to end. The evaluating form stays as `switch-eval`, behind the same
+`FORCE_ON_DEVICE_SWITCH=1` bypass.
+
 `bootstrap.sh` also now sets `tricca`'s Nix trust imperatively
 (`/etc/nix/nix.custom.conf`) right after installing Nix, rather than
 relying solely on the declarative grant below — a fresh machine needs to

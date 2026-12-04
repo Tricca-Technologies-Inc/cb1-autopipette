@@ -107,7 +107,8 @@ built it doubles as design history, and README.md is the operator doc.
 
 ## Commands
 
-- Deploy to a machine: `switch` (shell helper) =
+- Old evaluating deploy, now `switch-eval` (shell helper, unprimed
+  machines only) =
   `sudo -i nix run "github:numtide/system-manager/<rev>" -- switch --flake /opt/cb1-autopipette`
   — `<rev>` is generated from `flake.lock`'s pinned `system-manager` input
   (flake.nix's `system-managerRev`), NOT floating to upstream's latest. An
@@ -115,8 +116,8 @@ built it doubles as design history, and README.md is the operator doc.
   LIBRARY pinned in flake.lock (used to build the config the CLI
   activates) — this bit us 2026-07-30, see
   [docs/incidents/2026-07-30-oom-corruption-kernel-panic.md](docs/incidents/2026-07-30-oom-corruption-kernel-panic.md).
-- Helpers (modules/aliases.nix → /etc/profile.d): `switch`,
-  `splash-preview [s]`, `ap-status`, `logs [unit]`, `ap-restart`, `gc`,
+- Helpers (modules/aliases.nix → /etc/profile.d): `switch [store-path]`,
+  `switch-eval`, `splash-preview [s]`, `ap-status`, `logs [unit]`, `ap-restart`, `gc`,
   `flash-manta` (reflash the Manta board firmware, see Architecture),
   `flash-octopus` (same for the Octopus V1.1, keyed to printer.cfg's exact
   `[mcu octopus]` serial; unverified on hardware until issue #50 closes)
@@ -127,7 +128,11 @@ built it doubles as design history, and README.md is the operator doc.
   evaluation on the CB1 (issue #106). `--push-only` to switch later.
   `switch-eval` is the old evaluating switch, for an unprimed machine only. See ADR-0009 (2026-09-08 update: this is enforced by
   tooling now, not just recommended for slow links). Proven on `nick`
-  2026-09-08, twice, clean both times.
+  2026-09-08, twice, clean both times. The primed-path `switch` took ~30 s
+  on nick (2026-12-03, gen 14) against 12–45 min for `switch-eval`. A
+  machine still on a pre-#107 generation needs a one-time bootstrap (README,
+  "Updating machines", step 4). `prime.sh`'s last step needs a TTY for the
+  machine's sudo prompt; without one use `--push-only` plus `systemd-run`.
 - Format/lint (CI `lint` job enforces it): `nix shell --inputs-from . nixpkgs#nixfmt -c nixfmt $(git ls-files '*.nix')`;
   `statix check .` and `deadnix --fail .` the same way. Config: `statix.toml`.
 - Update pins: on a WORKSTATION only — `nix flake update [tricca-src|printer-cfgs|system-manager]`,
