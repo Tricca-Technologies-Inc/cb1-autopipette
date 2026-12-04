@@ -12,6 +12,7 @@
   switchHealthCheck,
   triccaSwitch,
   webcamTool,
+  localConfigTool,
   ...
 }:
 let
@@ -188,6 +189,14 @@ in
       # `webcam off`. See scripts/webcam.sh.
       webcam() {
         sudo ${webcamTool} "$@"
+      }
+
+      # The machine's local config root as a git checkout of its branch in
+      # the local-config repo: `local-config setup [branch]`,
+      # `local-config status`. Runs as you, not root. See
+      # scripts/local-config.sh.
+      local-config() {
+        ${localConfigTool} "$@"
       }
 
       # Follow logs for one service (default: autopipette)
