@@ -34,6 +34,8 @@ bootstrap.sh                    ALL imperative steps; run once per machine (inte
 prime.sh                        WORKSTATION-side: build + push a closure to a machine, see below
 scripts/write-mcu-serials.sh    bootstrap's [mcu]/[mcu octopus] serial detection; re-runnable
 scripts/local-config.sh         the `local-config` helper: local config as a git checkout
+workstation/setup.sh            WORKSTATION-side: one-shot Windows/WSL setup (repos, SSH, VS Code, desktop shortcut)
+workstation/open.sh             the desktop shortcut: mount rigs' local config, open the VS Code workspace
 tests/                          off-device tests, run as flake checks
 .github/workflows/ci.yml        builds systemConfigs.default + packages for real, required on main
 modules/base.nix                platform + shared packages
@@ -259,6 +261,35 @@ in):
 settings file, so re-running it after swapping the camera only changes
 `DEVICE`. `webcam off` stops the stream and removes the settings file and the
 Moonraker entry. The stream has no authentication, like Mainsail on `:80`.
+
+## Workstation setup (Windows + WSL)
+
+For changing the code, configs, protocols and locations from one VS Code
+window on a Windows workstation (e.g. Yeti). In WSL, from a checkout of
+this repo:
+
+```sh
+~/cb1-autopipette/workstation/setup.sh               # rig: nick=192.168.0.111
+~/cb1-autopipette/workstation/setup.sh nick=192.168.0.111 marie=10.0.0.16
+```
+
+It installs and configures everything (gh, the three repos in `~`,
+Tricca_AutoPipette's `uv` environment and git hooks, SSH keys to the rigs,
+VS Code and its WSL extension) and puts an **AutoPipette** shortcut on the
+Windows desktop. The shortcut (`workstation/open.sh`) mounts each rig's
+local config at `~/rigs/<rig>` over SSH (sshfs) and the rig's config
+schemas at `/etc/tricca-autopipette/schemas`, then opens
+`~/autopipette.code-workspace`: **TAP code** (`~/Tricca_AutoPipette`) and
+**<rig> config** in one explorer, both editable.
+
+- Code changes go through a branch and PR as usual, then reach the rigs by
+  a `tricca-src` bump and a prime from the same workstation.
+- A rig's config and protocols are its local-config checkout; Source
+  Control commits push to the rig's branch with your gh login, and the
+  folder's tasks (Check this protocol, Apply config changes, Show tapd log,
+  Open kiosk) run on the rig over SSH.
+- A rig that's off is skipped; open the shortcut again once it's back.
+  Re-running `setup.sh` is safe.
 
 ## Updating machines after an app change
 
