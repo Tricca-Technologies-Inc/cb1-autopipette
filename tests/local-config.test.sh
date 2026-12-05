@@ -83,4 +83,30 @@ fi
 grep -q "isn't in the no-such-group group" "$WORK/err" || fail "no group message"
 [ ! -d "$root4/.git" ] || fail "made a checkout without the group"
 
+# The deploy-key check: GitHub's `ssh -T` exits 1 even when it accepts the
+# key ("successfully authenticated ... no shell access"), which pipefail
+# used to read as a refusal. Fake ssh/ssh-keygen, and point the real alias
+# URL at the bare repo so the fetch after the check works offline.
+mkdir -p "$WORK/bin"
+# Real shebang: the Nix build sandbox has no /usr/bin/env.
+bash_path=$(command -v bash)
+{ echo "#!$bash_path"; cat <<'FAKE'
+echo "Hi Tricca-Technologies-Inc/tricca-autopipette-local-config! You've successfully authenticated, but GitHub does not provide shell access." >&2
+exit 1
+FAKE
+} >"$WORK/bin/ssh"
+{ echo "#!$bash_path"; cat <<'FAKE'
+while [ $# -gt 0 ]; do [ "$1" = -f ] && { touch "$2" "$2.pub"; }; shift; done
+FAKE
+} >"$WORK/bin/ssh-keygen"
+chmod +x "$WORK/bin/ssh" "$WORK/bin/ssh-keygen"
+git config --global url."$WORK/remote.git".insteadOf \
+  git@github-local-config:Tricca-Technologies-Inc/tricca-autopipette-local-config.git
+root5="$WORK/key-root"
+mkdir -p "$root5"
+out=$(PATH="$WORK/bin:$PATH" LOCAL_ROOT="$root5" SSH_DIR="$WORK/ssh" REQUIRE_GROUP="" \
+  SHARED=umask HOSTNAME_CMD="echo nick" bash "$SCRIPT" setup 2>&1) || fail "accepted key refused: $out"
+echo "$out" | grep -q "checked out nick" || fail "no checkout after the key check: $out"
+grep -q "^Host github-local-config$" "$WORK/ssh/config" || fail "no ssh host entry"
+
 echo "local-config: all tests passed"
