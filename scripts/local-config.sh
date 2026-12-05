@@ -56,9 +56,12 @@ Host $HOST_ALIAS
 EOF
     chmod 600 "$SSH_DIR/config"
   fi
-  # GitHub answers a key it knows with "successfully authenticated" (and
-  # exit 1, since it offers no shell).
-  if ! ssh -T "git@$HOST_ALIAS" 2>&1 | grep -q "successfully authenticated"; then
+  # GitHub answers a key it knows with "successfully authenticated" and
+  # exit 1, since it offers no shell; under pipefail, piping ssh into grep
+  # would read that exit as a refusal, so capture first.
+  local answer
+  answer=$(ssh -T "git@$HOST_ALIAS" 2>&1 || true)
+  if ! grep -q "successfully authenticated" <<<"$answer"; then
     warn "GitHub doesn't accept this machine's deploy key yet. From a workstation"
     warn "with write access to $REPO, run:"
     warn ""
