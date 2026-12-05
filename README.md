@@ -302,10 +302,13 @@ that's switched in:
    (or plain `nix flake update` to pick up everything). Commit
    `flake.lock`, push, PR, merge to `main` — branch protection requires the
    CI build (`.github/workflows/ci.yml`) to pass first.
-2. **On the machine**: `git pull` in `/opt/cb1-autopipette` (changes
-   nothing by itself — see CONTEXT.md's **Switch** entry). `prime.sh`
-   checks that the machine and workstation checkouts are at the same
-   commit, and refuses to push otherwise.
+2. **The machine's checkout** has to be on the same commit as the
+   workstation's. `prime.sh` does this itself (issue #121): if
+   `/opt/cb1-autopipette` is behind, it fast-forwards it over the same SSH
+   link (a git bundle, so the machine needn't reach GitHub). It refuses if
+   the machine is ahead, has diverged, or has uncommitted changes to
+   tracked files. A `git pull` there changes nothing by itself — see
+   CONTEXT.md's **Switch** entry.
 3. **Prime, always** — `switch` refuses to build or fetch on-device
    by itself (see below for why) and will just print these same steps back
    at you if you skip this. From the same workstation checkout, same
@@ -318,10 +321,16 @@ that's switched in:
    into the machine's Nix store over SSH, records the pushed store path and
    commit on the machine (`/var/lib/tricca-switch/primed`), then runs
    `switch` there and follows its log to the health-check result
-   (`--push-only` stops after recording, for a `switch` later). The push
-   shows a progress line (elapsed
-   time, MiB sent) if SSH key auth to the machine is set up
-   (`ssh-copy-id tricca@<machine>`); silent with password auth. See
+   (`--push-only` stops after recording, for a `switch` later).
+
+   It asks for the machine's password once, up front, and only when
+   something needs it: SSH login without a key, or sudo. For an unattended
+   run, put it in the environment instead (`PRIME_PASS=… ./prime.sh
+   <machine>`); never on the command line. With key auth
+   (`ssh-copy-id tricca@<machine>`, recommended) the password is only for
+   sudo. Without a key, `sshpass` (if installed) answers the SSH logins;
+   otherwise ssh asks for the password on each connection and the push
+   shows no progress line. See
    [ADR-0009](docs/adr/0009-prime-workstation-build-push.md) and
    CONTEXT.md's **Prime** entry.
 
@@ -344,9 +353,8 @@ that's switched in:
    machine yourself after `prime.sh --push-only`. Logs persist in
    `/var/lib/tricca-switch/` (`/var/log` is RAM-backed, #101). On nick,
    the whole switch takes about 30 s (2026-12-03), against 12–45 min for
-   `switch-eval`. Run `prime.sh` from a real terminal: its last step asks
-   for the machine's sudo password, which fails if there's no TTY (from a
-   script or an agent, use `--push-only` and start the switch over SSH).
+   `switch-eval`. No TTY is needed: sudo gets the password on stdin, so
+   `PRIME_PASS=… ./prime.sh <machine>` works from a script or an agent.
 
    **First deploy to a machine still on a generation from before #107**
    (`switch` there is still the old evaluating one, so plain `prime.sh`
@@ -361,7 +369,7 @@ that's switched in:
      /var/lib/tricca-switch/switch-$(date +%Y%m%dT%H%M%S).log
    sudo tail -f /var/lib/tricca-switch/switch-*.log   # ends with RESULT: ok
    ```
-   If `--push-only` couldn't record the build (no TTY for sudo), write
+   If `--push-only` couldn't record the build, write
    `/var/lib/tricca-switch/primed` by hand: two lines, `path=<store path>`
    and `commit=<full commit hash>`. After this one time, plain
    `./prime.sh <machine>` works.
