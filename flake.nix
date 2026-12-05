@@ -243,6 +243,11 @@
         }:$PATH
         exec ${pkgs.bash}/bin/bash ${./scripts/webcam.sh} "$@"
       '';
+      # JSON Schemas for hand-edited config files (modules/schemas.nix),
+      # from the pinned source's exporter, run in the env tapd runs in.
+      configSchemas = pkgs.runCommand "tricca-autopipette-config-schemas" { } ''
+        ${triccaEnv}/bin/python3 ${tricca-src}/scripts/export_schemas.py $out
+      '';
       # The `local-config` helper (modules/local-config.nix): git and ssh
       # from nixpkgs, everything else the host's.
       localConfigTool = pkgs.writeShellScript "local-config" ''
@@ -275,6 +280,7 @@
           ./modules/io-tuning.nix
           ./modules/webcam.nix
           ./modules/local-config.nix
+          ./modules/schemas.nix
         ];
         specialArgs = {
           inherit
@@ -294,6 +300,7 @@
             triccaSwitch
             webcamTool
             localConfigTool
+            configSchemas
             ;
         };
       };
@@ -437,6 +444,15 @@
         # fake v4l2-ctl/systemctl/curl.
         webcam = pkgs.runCommand "webcam" { } ''
           ${pkgs.bash}/bin/bash ${./tests/webcam.test.sh} ${./scripts/webcam.sh}
+          touch $out
+        '';
+
+        # The five schemas exist under the names .vscode/settings.json uses,
+        # and are valid JSON.
+        config-schemas = pkgs.runCommand "config-schemas" { nativeBuildInputs = [ pkgs.jq ]; } ''
+          for name in gantry pipette liquid locations system; do
+            jq -e '."$schema"' ${configSchemas}/$name.schema.json >/dev/null
+          done
           touch $out
         '';
 

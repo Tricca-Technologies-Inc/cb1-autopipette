@@ -45,6 +45,7 @@ modules/autopipette.nix         FastAPI backend on :8000
 modules/kiosk.nix               chromium kiosk on tty1; splash handoff
 modules/aliases.nix             shell helpers in /etc/profile.d (fleet-wide)
 modules/local-config.nix        operator access to tapd's local config (~/.config/tricca-autopipette)
+modules/schemas.nix             JSON Schemas for hand-edited config at /etc/tricca-autopipette/schemas
 modules/nix-settings.nix        trusted-users grant for prime.sh's push (see below)
 pkgs/tricca-autopipette.nix     python package from tricca-src
 pkgs/aiohttp.nix                security bump over pinned nixpkgs (#59)
@@ -394,6 +395,12 @@ local-config setup        # makes ~/.ssh/tricca-local-config, prints a gh comman
 #   gh repo deploy-key add - --allow-write ...
 local-config setup        # again: checks out the branch over the existing files
 ```
+
+Editing in VS Code over Remote-SSH: the local-config repo ships
+`.vscode/` and `START HERE.md`. Its settings point at the JSON Schemas in
+`/etc/tricca-autopipette/schemas/` (`modules/schemas.nix`), generated at
+build time from the pinned Tricca_AutoPipette's `scripts/export_schemas.py`,
+so a wrong key or value in a config file is underlined.
 
 The deploy key reaches only that repo. `setup` never overwrites existing
 files: anything that differs from the branch shows in `git status`. A
