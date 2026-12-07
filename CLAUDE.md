@@ -27,6 +27,16 @@ built it doubles as design history, and README.md is the operator doc.
   /webcam/), webcam (ustreamer, only on rigs with a camera), tapd (control daemon, owns the
   Moonraker connection), autopipette (:8000, thin kiosk client of tapd's
   control-plane websocket), kiosk, plus /etc files and shell helpers.
+- Operator config editing: tapd's local config root
+  (`/var/lib/autopipette/.config/tricca-autopipette`, group `pipette`,
+  linked at `~tricca/.config/...`) is a git checkout of the machine's
+  branch in the private `tricca-autopipette-local-config` repo
+  (modules/local-config.nix, `local-config setup`); config JSON Schemas
+  land at `/etc/tricca-autopipette/schemas` (modules/schemas.nix). People
+  edit from a Windows/WSL workstation (`workstation/setup.sh`, desktop
+  shortcut → `workstation/open.sh`: VS Code in WSL, rig config over
+  sshfs), never Remote-SSH onto a rig (VS Code server starves the 1 GB
+  CB1, issue #120). See README "Workstation setup" and "Local config".
 - tapd (from tricca-src) is a long-running control daemon holding the
   single persistent Moonraker connection; `tap` (interactive shell) and
   the kiosk are both thin clients of its control-plane websocket
@@ -122,7 +132,8 @@ built it doubles as design history, and README.md is the operator doc.
   `switch-eval`, `splash-preview [s]`, `ap-status`, `logs [unit]`, `ap-restart`, `gc`,
   `flash-manta` (reflash the Manta board firmware, see Architecture),
   `flash-octopus` (same for the Octopus V1.1, keyed to printer.cfg's exact
-  `[mcu octopus]` serial; unverified on hardware until issue #50 closes)
+  `[mcu octopus]` serial; unverified on hardware until issue #50 closes),
+  `webcam setup|status|off` (deck camera), `local-config setup|status`
 - **Deploy = `./prime.sh <host> [ssh-user]` from a WORKSTATION checkout** —
   builds `systemConfigs.default` there, pushes the closure over
   local-network SSH, records the store path + commit on the machine, and

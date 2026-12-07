@@ -73,8 +73,9 @@ in
       # gap that let attempt 9 above freeze). And run a background health
       # sampler (free/loadavg/dirty-pages/D-state processes every 5s,
       # synced to disk) for the duration, logged alongside switch's own
-      # output under /var/log/tricca-switch/ -- so a freeze leaves a
-      # postmortem trail instead of nothing.
+      # output under /var/lib/tricca-switch/ (on the SD card: /var/log is
+      # RAM-backed on Armbian, #101) -- so a freeze leaves a postmortem
+      # trail instead of nothing.
       switch-eval() {
         # Require the closure to already be primed from a workstation
         # (./prime.sh) -- an on-device build/fetch of this size has
