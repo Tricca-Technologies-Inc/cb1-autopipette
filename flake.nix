@@ -281,6 +281,7 @@
           ./modules/webcam.nix
           ./modules/local-config.nix
           ./modules/schemas.nix
+          ./modules/journal-persist.nix
         ];
         specialArgs = {
           inherit
