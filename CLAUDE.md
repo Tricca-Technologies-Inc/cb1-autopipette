@@ -158,7 +158,10 @@ built it doubles as design history, and README.md is the operator doc.
 - Try an app branch on a rig without a rebuild: `tap-branch <branch>` on
   the rig (PYTHONPATH drop-ins in /run, so a reboot or `tap-branch
   --pinned` returns to the pinned build; a branch with new dependencies
-  still needs the full pin bump + prime). See README.
+  still needs the full pin bump + prime). The kiosk drives it through
+  `--list` / `--detach` (transient unit, automatic return to pinned on
+  failure, result in /run/tap-branch/last), allowed for `pipette` by
+  /etc/sudoers.d/tap-branch (issue #129). See README.
 - New machine: flash Armbian minimal (kernel ≥6.x), get network (ethernet
   or wifi), `git pull` this repo to `/opt/cb1-autopipette`,
   `sudo bash bootstrap.sh` (interactive: hostname) — it stops with prime

@@ -48,7 +48,7 @@ modules/autopipette.nix         FastAPI backend on :8000
 modules/kiosk.nix               chromium kiosk on tty1; splash handoff
 modules/aliases.nix             shell helpers in /etc/profile.d (fleet-wide)
 modules/local-config.nix        operator access to tapd's local config (~/.config/tricca-autopipette)
-modules/tap-branch.nix          links `tap-branch` into /usr/local/bin
+modules/tap-branch.nix          links `tap-branch` into /usr/local/bin; the kiosk's sudo rule for it
 modules/schemas.nix             JSON Schemas for hand-edited config at /etc/tricca-autopipette/schemas
 modules/nix-settings.nix        trusted-users grant for prime.sh's push (see below)
 modules/journal-persist.nix     flushes the journal to SD every minute (armbian-ramlog keeps it in RAM, #101)
@@ -406,6 +406,7 @@ bump, build and prime above (issue #123):
 tap-branch feat/my-change   # fetch origin/feat/my-change into /opt/tap-dev, run it
 tap-branch                  # which build is running, and the services' state
 tap-branch --pinned         # back to the build flake.lock pins
+tap-branch --list           # the source repository's branches, name and hash
 ```
 
 The branch's `src/` goes ahead of the installed package through
@@ -425,6 +426,22 @@ cache, so the branch's pages show.
   `PYTHONPATH=/opt/tap-dev/src tap`.
 - Klipper's config and printer-cfgs are untouched; only the Python app
   changes.
+- The drop-ins also set `TAP_BRANCH` and `TAP_BRANCH_REV`. tapd always has
+  `TAP_BUILD_REV`, the pinned commit. Together they let the app show what
+  it runs.
+
+**From the kiosk (issue #129).** The kiosk's Settings branch switch
+(Tricca_AutoPipette#329) uses `tap-branch --detach <branch>` and
+`tap-branch --pinned --detach`. These run the switch as a transient unit,
+`tap-branch.service`, because the switch restarts the kiosk's own backend.
+- The name and job checks still answer the caller straight away.
+- If a detached branch fails to start, it goes back to the pinned build by
+  itself.
+- Each detached run writes its outcome as JSON to `/run/tap-branch/last`
+  (`target`, `rev`, `ok`, `reverted`, `message`, `log`). The unit's full
+  output is in `journalctl -u tap-branch`.
+- `/etc/sudoers.d/tap-branch` lets the `pipette` user run only `--list`
+  and these two `--detach` forms, without a password.
 
 Moonraker's update_manager is intentionally absent — this pull+prime+switch
 flow is the only update path, deliberately.

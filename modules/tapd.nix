@@ -10,6 +10,10 @@
 # Tricca_AutoPipette@cbd16de. Pointing it at /var/lib/autopipette means
 # DIR_PROTOCOL resolves to the same directory autopipette.nix already seeds
 # protocols into, so only config/ needs seeding here.
+#
+# TAP_BUILD_REV names the pinned tricca-src commit, so the app can show
+# what it runs; `tap-branch` adds TAP_BRANCH and TAP_BRANCH_REV beside it
+# while a branch runs (issue #129).
 { triccaEnv, tricca-src, ... }:
 let
   user = "pipette";
@@ -37,7 +41,10 @@ in
       '';
       serviceConfig = {
         User = user;
-        Environment = [ "AUTOPIPETTE_REPO_ROOT=/var/lib/autopipette" ];
+        Environment = [
+          "AUTOPIPETTE_REPO_ROOT=/var/lib/autopipette"
+          "TAP_BUILD_REV=${tricca-src.shortRev or "unknown"}"
+        ];
         ExecStart = "${triccaEnv}/bin/tapd --local-connect --log-file /var/lib/autopipette/tapd.log";
         WorkingDirectory = "/var/lib/autopipette";
         Restart = "always";
