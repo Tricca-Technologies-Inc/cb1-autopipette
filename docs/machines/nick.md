@@ -3,7 +3,7 @@
 ## Status (2026-12-07)
 
 - **Address: 192.168.0.111** on `TP-Link_B2B8` (DHCP, still not reserved; it was .110 on 2026-12-03). `workstation/setup.sh` defaults to .111.
-- **Two unexplained resets on 2026-12-07, at about 11:23 and 11:30** (CST, the rig's clock). Each was a hard reset: no shutdown entries, and uptime went from 1:01 to 0 min, then from 5 min to 0 min. They came while an agent session was running only read-only SSH queries (journalctl, `tap` start-up timing). No process holds `/dev/watchdog` (`RuntimeWatchdogUSec=0`), and the kernel log has no undervoltage messages. The cause is unknown; the journal of each reset boot ends 2 s in (#101: armbian-ramlog sends journald back to RAM after each sync). The boot before those ran from 2026-12-04 17:57 until sometime between 2026-12-07 00:07 and about 10:21, and its end is lost the same way.
+- **Power-cycled by hand twice on 2026-12-07, at about 11:23 and 11:30** (CST, the rig's clock; owner confirmed). Neither boot's journal survived past 2 s, which led to the #101 root cause: armbian-ramlog sends journald back to RAM after each sync. The boot before those ran from 2026-12-04 17:57 until sometime between 2026-12-07 00:07 and about 10:21, and its end was lost the same way.
 - **Deployed 2026-12-04, four primed switches, all `RESULT: ok`** (logs in `/var/lib/tricca-switch/`):
 
   | Gen | Time | cb1 | tricca-src |
@@ -15,8 +15,8 @@
 
   Generation 18's store path is `byriwhgz569hd26ab24vcw825x8vcfg0-system-manager`, and the checkout is at `6f0270c`. Not on nick yet: #118 (local-config's deploy-key check fix). #119 is workstation-only.
 - **Local config is set up** (#113): `tricca` is in `pipette`, `~/.config/tricca-autopipette` is a checkout of branch `nick` in the local-config repo, with its deploy key in place. The schemas are at `/etc/tricca-autopipette/schemas`.
-- **VS Code:** Remote-SSH sessions on 2026-12-04 left a 1.1 GB `~/.vscode-server` on the rig. It wasn't running on 2026-12-07. On 2026-12-04 nick ran out of memory with VS Code attached (#120); the journal for that day has no OOM kills, but Moonraker's event loop blocked for up to 18 s from 20:28.
-- **Checked 2026-12-07 after the second reset:** all seven services `active` (the kiosk was still `activating`), Klipper `ready`. Before it: 475 MB available. `tap` takes about 12 s to start (Tricca_AutoPipette#327).
+- **2026-12-04 slowdown** (#120, 57 MB available, SSH timing out): a faulty SD card, per the owner, not the VS Code server that the Remote-SSH sessions left behind. That server's 1.1 GB `~/.vscode-server` is still on disk, and it wasn't running on 2026-12-07.
+- **Checked 2026-12-07 after the second power-cycle:** all seven services `active` (the kiosk was still `activating`), Klipper `ready`. Before it: 475 MB available. `tap` takes about 12 s to start (Tricca_AutoPipette#327).
 
 ## Status (2026-12-03)
 

@@ -35,8 +35,8 @@ built it doubles as design history, and README.md is the operator doc.
   land at `/etc/tricca-autopipette/schemas` (modules/schemas.nix). People
   edit from a Windows/WSL workstation (`workstation/setup.sh`, desktop
   shortcut → `workstation/open.sh`: VS Code in WSL, rig config over
-  sshfs), never Remote-SSH onto a rig (VS Code server starves the 1 GB
-  CB1, issue #120). See README "Workstation setup" and "Local config".
+  sshfs) or VS Code Remote-SSH. See README "Workstation setup" and
+  "Local config".
 - tapd (from tricca-src) is a long-running control daemon holding the
   single persistent Moonraker connection; `tap` (interactive shell) and
   the kiosk are both thin clients of its control-plane websocket
