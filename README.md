@@ -34,6 +34,7 @@ bootstrap.sh                    ALL imperative steps; run once per machine (inte
 prime.sh                        WORKSTATION-side: build + push a closure to a machine, see below
 scripts/write-mcu-serials.sh    bootstrap's [mcu]/[mcu octopus] serial detection; re-runnable
 scripts/local-config.sh         the `local-config` helper: local config as a git checkout
+scripts/tap-branch.sh           `tap-branch`: run tapd + the kiosk from an app branch, no rebuild
 workstation/setup.sh            WORKSTATION-side: one-shot Windows/WSL setup (repos, SSH, VS Code, desktop shortcut)
 workstation/open.sh             the desktop shortcut: mount rigs' local config, open the VS Code workspace
 tests/                          off-device tests, run as flake checks
@@ -47,8 +48,10 @@ modules/autopipette.nix         FastAPI backend on :8000
 modules/kiosk.nix               chromium kiosk on tty1; splash handoff
 modules/aliases.nix             shell helpers in /etc/profile.d (fleet-wide)
 modules/local-config.nix        operator access to tapd's local config (~/.config/tricca-autopipette)
+modules/tap-branch.nix          links `tap-branch` into /usr/local/bin
 modules/schemas.nix             JSON Schemas for hand-edited config at /etc/tricca-autopipette/schemas
 modules/nix-settings.nix        trusted-users grant for prime.sh's push (see below)
+modules/journal-persist.nix     flushes the journal to SD every minute (armbian-ramlog keeps it in RAM, #101)
 pkgs/tricca-autopipette.nix     python package from tricca-src
 pkgs/aiohttp.nix                security bump over pinned nixpkgs (#59)
 pkgs/mcu-select.nix             flash helpers' board selection (tested by checks.mcu-select)
@@ -129,6 +132,11 @@ on every machine (log out/in after the first switch to pick them up):
 - `local-config setup [branch]` / `local-config status` — make this
   machine's local config a git checkout of its branch (default: the
   hostname) in the local-config repo (see "Local config" below)
+- `tap-branch <branch>` / `tap-branch --pinned` / `tap-branch` — run tapd
+  and the kiosk from a Tricca_AutoPipette branch without a rebuild, go back
+  to the pinned build, or show which is running (see "Trying an app branch
+  on a rig" below). A real command in `/usr/local/bin`, not a shell function,
+  so `ssh -t tricca@<rig> tap-branch <branch>` works too
 - Both flash helpers refuse if more than one STM32 DFU device (`0483:df11`)
   is present: the M8P and the Octopus share that ID in ROM DFU, so it can't
   tell them apart. `dfu-util` is also installed system-wide for manual
@@ -287,7 +295,10 @@ schemas at `/etc/tricca-autopipette/schemas`, then opens
 - A rig's config and protocols are its local-config checkout; Source
   Control commits push to the rig's branch with your gh login, and the
   folder's tasks (Check this protocol, Apply config changes, Show tapd log,
-  Open kiosk) run on the rig over SSH.
+  Open kiosk) run on the rig over SSH. Connections to each rig are shared
+  (`ControlMaster`, kept 10 min), so only the first task pays the SSH
+  handshake. Most of Check this protocol's wait is `tap` starting on the
+  CB1 (about 12 s, Tricca_AutoPipette#327).
 - A rig that's off is skipped; open the shortcut again once it's back.
   Re-running `setup.sh` is safe.
 
@@ -302,10 +313,13 @@ that's switched in:
    (or plain `nix flake update` to pick up everything). Commit
    `flake.lock`, push, PR, merge to `main` — branch protection requires the
    CI build (`.github/workflows/ci.yml`) to pass first.
-2. **On the machine**: `git pull` in `/opt/cb1-autopipette` (changes
-   nothing by itself — see CONTEXT.md's **Switch** entry). `prime.sh`
-   checks that the machine and workstation checkouts are at the same
-   commit, and refuses to push otherwise.
+2. **The machine's checkout** has to be on the same commit as the
+   workstation's. `prime.sh` does this itself (issue #121): if
+   `/opt/cb1-autopipette` is behind, it fast-forwards it over the same SSH
+   link (a git bundle, so the machine needn't reach GitHub). It refuses if
+   the machine is ahead, has diverged, or has uncommitted changes to
+   tracked files. A `git pull` there changes nothing by itself — see
+   CONTEXT.md's **Switch** entry.
 3. **Prime, always** — `switch` refuses to build or fetch on-device
    by itself (see below for why) and will just print these same steps back
    at you if you skip this. From the same workstation checkout, same
@@ -318,10 +332,16 @@ that's switched in:
    into the machine's Nix store over SSH, records the pushed store path and
    commit on the machine (`/var/lib/tricca-switch/primed`), then runs
    `switch` there and follows its log to the health-check result
-   (`--push-only` stops after recording, for a `switch` later). The push
-   shows a progress line (elapsed
-   time, MiB sent) if SSH key auth to the machine is set up
-   (`ssh-copy-id tricca@<machine>`); silent with password auth. See
+   (`--push-only` stops after recording, for a `switch` later).
+
+   It asks for the machine's password once, up front, and only when
+   something needs it: SSH login without a key, or sudo. For an unattended
+   run, put it in the environment instead (`PRIME_PASS=… ./prime.sh
+   <machine>`); never on the command line. With key auth
+   (`ssh-copy-id tricca@<machine>`, recommended) the password is only for
+   sudo. Without a key, `sshpass` (if installed) answers the SSH logins;
+   otherwise ssh asks for the password on each connection and the push
+   shows no progress line. See
    [ADR-0009](docs/adr/0009-prime-workstation-build-push.md) and
    CONTEXT.md's **Prime** entry.
 
@@ -344,9 +364,8 @@ that's switched in:
    machine yourself after `prime.sh --push-only`. Logs persist in
    `/var/lib/tricca-switch/` (`/var/log` is RAM-backed, #101). On nick,
    the whole switch takes about 30 s (2026-12-03), against 12–45 min for
-   `switch-eval`. Run `prime.sh` from a real terminal: its last step asks
-   for the machine's sudo password, which fails if there's no TTY (from a
-   script or an agent, use `--push-only` and start the switch over SSH).
+   `switch-eval`. No TTY is needed: sudo gets the password on stdin, so
+   `PRIME_PASS=… ./prime.sh <machine>` works from a script or an agent.
 
    **First deploy to a machine still on a generation from before #107**
    (`switch` there is still the old evaluating one, so plain `prime.sh`
@@ -361,7 +380,7 @@ that's switched in:
      /var/lib/tricca-switch/switch-$(date +%Y%m%dT%H%M%S).log
    sudo tail -f /var/lib/tricca-switch/switch-*.log   # ends with RESULT: ok
    ```
-   If `--push-only` couldn't record the build (no TTY for sudo), write
+   If `--push-only` couldn't record the build, write
    `/var/lib/tricca-switch/primed` by hand: two lines, `path=<store path>`
    and `commit=<full commit hash>`. After this one time, plain
    `./prime.sh <machine>` works.
@@ -377,6 +396,35 @@ permanent answer, not a stopgap). The evaluating switch survives as `switch-eval
 with a genuine-emergency-only bypass,
 `FORCE_ON_DEVICE_SWITCH=1 switch-eval`, that does exactly what `switch` used to
 do unconditionally — expect it to risk the same panic.
+
+### Trying an app branch on a rig
+
+To try a Tricca_AutoPipette branch on a rig before it merges, without the
+bump, build and prime above (issue #123):
+
+```sh
+tap-branch feat/my-change   # fetch origin/feat/my-change into /opt/tap-dev, run it
+tap-branch                  # which build is running, and the services' state
+tap-branch --pinned         # back to the build flake.lock pins
+```
+
+The branch's `src/` goes ahead of the installed package through
+`PYTHONPATH`, set by drop-ins for `tapd` and `autopipette` under
+`/run/systemd/system`, so a reboot also returns to the pinned build. tapd,
+the kiosk backend and the kiosk restart; the kiosk's start clears Chromium's
+cache, so the branch's pages show.
+
+- It refuses while Moonraker reports a job `printing` or `paused`, and when
+  it can't read the job state (`--force` skips that check).
+- If a service fails to start it prints the journal and points to
+  `tap-branch --pinned`.
+- It reuses the installed Python env: a branch that adds a dependency won't
+  start. That still needs the full path above: a `tricca-src` bump, a
+  build and a prime.
+- The `tap` shell stays on the pinned code; for the branch there too, run
+  `PYTHONPATH=/opt/tap-dev/src tap`.
+- Klipper's config and printer-cfgs are untouched; only the Python app
+  changes.
 
 Moonraker's update_manager is intentionally absent — this pull+prime+switch
 flow is the only update path, deliberately.
