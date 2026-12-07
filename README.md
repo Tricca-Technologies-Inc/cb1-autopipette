@@ -34,6 +34,7 @@ bootstrap.sh                    ALL imperative steps; run once per machine (inte
 prime.sh                        WORKSTATION-side: build + push a closure to a machine, see below
 scripts/write-mcu-serials.sh    bootstrap's [mcu]/[mcu octopus] serial detection; re-runnable
 scripts/local-config.sh         the `local-config` helper: local config as a git checkout
+scripts/tap-branch.sh           `tap-branch`: run tapd + the kiosk from an app branch, no rebuild
 workstation/setup.sh            WORKSTATION-side: one-shot Windows/WSL setup (repos, SSH, VS Code, desktop shortcut)
 workstation/open.sh             the desktop shortcut: mount rigs' local config, open the VS Code workspace
 tests/                          off-device tests, run as flake checks
@@ -47,6 +48,7 @@ modules/autopipette.nix         FastAPI backend on :8000
 modules/kiosk.nix               chromium kiosk on tty1; splash handoff
 modules/aliases.nix             shell helpers in /etc/profile.d (fleet-wide)
 modules/local-config.nix        operator access to tapd's local config (~/.config/tricca-autopipette)
+modules/tap-branch.nix          links `tap-branch` into /usr/local/bin
 modules/schemas.nix             JSON Schemas for hand-edited config at /etc/tricca-autopipette/schemas
 modules/nix-settings.nix        trusted-users grant for prime.sh's push (see below)
 modules/journal-persist.nix     flushes the journal to SD every minute (armbian-ramlog keeps it in RAM, #101)
@@ -130,6 +132,11 @@ on every machine (log out/in after the first switch to pick them up):
 - `local-config setup [branch]` / `local-config status` — make this
   machine's local config a git checkout of its branch (default: the
   hostname) in the local-config repo (see "Local config" below)
+- `tap-branch <branch>` / `tap-branch --pinned` / `tap-branch` — run tapd
+  and the kiosk from a Tricca_AutoPipette branch without a rebuild, go back
+  to the pinned build, or show which is running (see "Trying an app branch
+  on a rig" below). A real command in `/usr/local/bin`, not a shell function,
+  so `ssh -t tricca@<rig> tap-branch <branch>` works too
 - Both flash helpers refuse if more than one STM32 DFU device (`0483:df11`)
   is present: the M8P and the Octopus share that ID in ROM DFU, so it can't
   tell them apart. `dfu-util` is also installed system-wide for manual
@@ -386,6 +393,35 @@ permanent answer, not a stopgap). The evaluating switch survives as `switch-eval
 with a genuine-emergency-only bypass,
 `FORCE_ON_DEVICE_SWITCH=1 switch-eval`, that does exactly what `switch` used to
 do unconditionally — expect it to risk the same panic.
+
+### Trying an app branch on a rig
+
+To try a Tricca_AutoPipette branch on a rig before it merges, without the
+bump, build and prime above (issue #123):
+
+```sh
+tap-branch feat/my-change   # fetch origin/feat/my-change into /opt/tap-dev, run it
+tap-branch                  # which build is running, and the services' state
+tap-branch --pinned         # back to the build flake.lock pins
+```
+
+The branch's `src/` goes ahead of the installed package through
+`PYTHONPATH`, set by drop-ins for `tapd` and `autopipette` under
+`/run/systemd/system`, so a reboot also returns to the pinned build. tapd,
+the kiosk backend and the kiosk restart; the kiosk's start clears Chromium's
+cache, so the branch's pages show.
+
+- It refuses while Moonraker reports a job `printing` or `paused`, and when
+  it can't read the job state (`--force` skips that check).
+- If a service fails to start it prints the journal and points to
+  `tap-branch --pinned`.
+- It reuses the installed Python env: a branch that adds a dependency won't
+  start. That still needs the full path above: a `tricca-src` bump, a
+  build and a prime.
+- The `tap` shell stays on the pinned code; for the branch there too, run
+  `PYTHONPATH=/opt/tap-dev/src tap`.
+- Klipper's config and printer-cfgs are untouched; only the Python app
+  changes.
 
 Moonraker's update_manager is intentionally absent — this pull+prime+switch
 flow is the only update path, deliberately.

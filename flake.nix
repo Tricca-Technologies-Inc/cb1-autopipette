@@ -259,6 +259,22 @@
         }:$PATH
         exec ${pkgs.bash}/bin/bash ${./scripts/local-config.sh} "$@"
       '';
+      # `tap-branch` (issue #123, modules/tap-branch.nix): run tapd and the
+      # kiosk from a Tricca_AutoPipette branch without a rebuild. Re-runs
+      # itself under sudo; git/curl/jq from nixpkgs, systemctl the host's.
+      tapBranchTool = pkgs.writeShellScript "tap-branch" ''
+        if [ "$(id -u)" != 0 ]; then
+          exec /usr/bin/sudo "$0" "$@"
+        fi
+        export PATH=${
+          pkgs.lib.makeBinPath [
+            pkgs.git
+            pkgs.curl
+            pkgs.jq
+          ]
+        }:$PATH
+        exec ${pkgs.bash}/bin/bash ${./scripts/tap-branch.sh} "$@"
+      '';
     in
     {
       # Applied with the `switch` shell alias (modules/aliases.nix), which
@@ -282,6 +298,7 @@
           ./modules/webcam.nix
           ./modules/local-config.nix
           ./modules/schemas.nix
+          ./modules/tap-branch.nix
         ];
         specialArgs = {
           inherit
@@ -301,6 +318,7 @@
             triccaSwitch
             webcamTool
             localConfigTool
+            tapBranchTool
             configSchemas
             ;
         };
@@ -462,6 +480,20 @@
           ${pkgs.bash}/bin/bash ${./tests/local-config.test.sh} ${./scripts/local-config.sh}
           touch $out
         '';
+
+        # `tap-branch`, against a local git repo and fake systemctl/curl.
+        tap-branch =
+          pkgs.runCommand "tap-branch"
+            {
+              nativeBuildInputs = [
+                pkgs.git
+                pkgs.jq
+              ];
+            }
+            ''
+              ${pkgs.bash}/bin/bash ${./tests/tap-branch.test.sh} ${./scripts/tap-branch.sh}
+              touch $out
+            '';
 
         write-mcu-serials = pkgs.runCommand "write-mcu-serials" { } ''
           ${pkgs.bash}/bin/bash ${./tests/write-mcu-serials.test.sh} ${./scripts/write-mcu-serials.sh}

@@ -144,6 +144,10 @@ built it doubles as design history, and README.md is the operator doc.
   ADR-0008); once merged, `./prime.sh <host>` (syncs the machine's checkout
   and switches it). Never
   edit the lock on a machine.
+- Try an app branch on a rig without a rebuild: `tap-branch <branch>` on
+  the rig (PYTHONPATH drop-ins in /run, so a reboot or `tap-branch
+  --pinned` returns to the pinned build; a branch with new dependencies
+  still needs the full pin bump + prime). See README.
 - New machine: flash Armbian minimal (kernel ≥6.x), get network (ethernet
   or wifi), `git pull` this repo to `/opt/cb1-autopipette`,
   `sudo bash bootstrap.sh` (interactive: hostname) — it stops with prime
