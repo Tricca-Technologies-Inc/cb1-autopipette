@@ -45,11 +45,11 @@ came from, since building or fetching on-device has panicked a CB1's kernel
 _Avoid_: deploy, apply, provision — "switch" is the actual command name.
 
 **Prime**:
-Required step run from a WORKSTATION, after the machine's `git pull` and
-before every `switch` (and before `bootstrap.sh`'s first switch): builds
+Required step run from a WORKSTATION before every `switch` (and before `bootstrap.sh`'s first switch): builds
 `systemConfigs.default` on the workstation, then pushes the closure into the
 machine's Nix store over local-network SSH (`./prime.sh`, wifi or hotspot,
-not routed over the internet). Enforced by tooling since 2026-09-08 —
+not routed over the internet), first fast-forwarding the machine's checkout
+to the workstation's commit if it's behind. Enforced by tooling since 2026-09-08 —
 `switch` and `bootstrap.sh` refuse to proceed unprimed. Distinct from **Seed** (below) — priming
 repeats every time there's something new to switch to; seeding is one-shot.
 See ADR-0009.

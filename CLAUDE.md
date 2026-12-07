@@ -133,14 +133,16 @@ built it doubles as design history, and README.md is the operator doc.
   2026-09-08, twice, clean both times. The primed-path `switch` took ~30 s
   on nick (2026-12-03, gen 14) against 12–45 min for `switch-eval`. A
   machine still on a pre-#107 generation needs a one-time bootstrap (README,
-  "Updating machines", step 4). `prime.sh`'s last step needs a TTY for the
-  machine's sudo prompt; without one use `--push-only` plus `systemd-run`.
+  "Updating machines", step 4). `prime.sh` fast-forwards a machine checkout
+  that's behind (git bundle over SSH) and asks the machine password once up
+  front; `PRIME_PASS=…` in the environment runs it with no TTY (issue #121).
 - Format/lint (CI `lint` job enforces it): `nix shell --inputs-from . nixpkgs#nixfmt -c nixfmt $(git ls-files '*.nix')`;
   `statix check .` and `deadnix --fail .` the same way. Config: `statix.toml`.
 - Update pins: on a WORKSTATION only — `nix flake update [tricca-src|printer-cfgs|system-manager]`,
   commit flake.lock, PR (main's branch protection requires the `flake-check`
   CI build to pass before any update lands, direct push included — see
-  ADR-0008); machines `git pull`, prime, then `switch` once merged. Never
+  ADR-0008); once merged, `./prime.sh <host>` (syncs the machine's checkout
+  and switches it). Never
   edit the lock on a machine.
 - New machine: flash Armbian minimal (kernel ≥6.x), get network (ethernet
   or wifi), `git pull` this repo to `/opt/cb1-autopipette`,
