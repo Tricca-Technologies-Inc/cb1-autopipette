@@ -2,6 +2,15 @@
 
 ## Status (2026-12-07)
 
+- **Deployed 2026-12-07 14:38:** cb1 `e4bf071` (tricca-src `3985116`), generation 20, store path `6bgqd4m9nxcn076a29gi5nmmq1p80a6p-system-manager`, `RESULT: ok`. It brings in #130: the kiosk-facing `tap-branch` forms and their sudo rule.
+- **#129 verified on hardware.** The test script ran each call as `pipette` in a transient unit, with tapd's Nix-only PATH, the way the app will run it.
+  - `sudo -l -U pipette` lists exactly the three allowed forms. `--list` works with no password and printed 20 branches.
+  - `--force`, a bare `--pinned`, and `--force` after `--detach` are all refused by sudo.
+  - `--detach dev/tap-branch-demo` switched (`ok: true`). tapd then had `TAP_BRANCH` and `TAP_BRANCH_REV` set, next to `TAP_BUILD_REV=3985116`.
+  - `--detach dev/no-such-branch` wrote `ok: false` and left the branch running.
+  - `--pinned --detach` returned to the pinned build (`ok: true`), with all three services `active`.
+  - Not tried on hardware: the automatic return to pinned after a branch fails to start. The off-device tests cover it.
+  - tapd's PATH has only Nix store paths. The app must call `/usr/bin/sudo -n /usr/local/bin/tap-branch` by absolute path (Tricca_AutoPipette#329).
 - **Deployed 2026-12-07 12:02:** cb1 `ad23da0` (tricca-src `3985116`), generation 19, store path `891yslnw02nax1f0m8rwp688qzia7bw9-system-manager`, `RESULT: ok`. This was the first run of the new `prime.sh` (#122), from the owner's terminal. It brings in #118, #124 (`tap-branch`), #127 (journal flush) and the docs PRs.
 - **`tap-branch` verified on hardware (#123):**
   - `tap-branch dev/tap-branch-demo` checked out `ddc8d81`. Tricca_AutoPipette's `dev/tap-branch-demo` branch adds a magenta dev-build frame and a banner to the kiosk, and must never be merged.

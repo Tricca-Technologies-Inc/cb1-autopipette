@@ -195,7 +195,9 @@ branch() {
   fi
   git -C "$DEV" checkout -q -f --detach FETCH_HEAD
   git -C "$DEV" clean -qfdx
-  REV=$(git -C "$DEV" log -1 --format=%h)
+  # Seven characters, like the TAP_BUILD_REV Nix gives tapd, so the two
+  # read alike side by side (git's own abbreviation can be longer).
+  REV=$(git -C "$DEV" rev-parse --short=7 HEAD)
   if [ ! -d "$DEV/src/tricca_autopipette" ] || [ ! -d "$DEV/src/autopipette_kiosk" ]; then
     die "$name has no src/tricca_autopipette and src/autopipette_kiosk; not switching."
   fi
