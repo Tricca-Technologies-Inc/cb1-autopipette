@@ -430,17 +430,8 @@ local-config setup        # makes ~/.ssh/tricca-local-config, prints a gh comman
 local-config setup        # again: checks out the branch over the existing files
 ```
 
-Editing in VS Code: use the workstation's **AutoPipette** shortcut
-("Workstation setup" above), which runs VS Code on the workstation and
-reaches the rig only over sshfs. Don't connect VS Code's Remote-SSH straight
-to a rig. That starts a VS Code server on the CB1 (Node, extensions and a
-file watcher, typically 300–600 MB) which keeps running after the window
-closes. On nick on 2026-12-04 it left 57 MB available of 993 MB, next to
-Klipper and tapd (#120). If it happened anyway: Remote-SSH, "Kill VS Code
-Server on Host…", or on the rig `pkill -u tricca -f .vscode-server`.
-
-The local-config repo ships `.vscode/` and `START HERE.md`. Its settings
-point at the JSON Schemas in
+Editing in VS Code over Remote-SSH: the local-config repo ships
+`.vscode/` and `START HERE.md`. Its settings point at the JSON Schemas in
 `/etc/tricca-autopipette/schemas/` (`modules/schemas.nix`), generated at
 build time from the pinned Tricca_AutoPipette's `scripts/export_schemas.py`,
 so a wrong key or value in a config file is underlined.

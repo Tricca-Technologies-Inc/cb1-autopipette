@@ -90,7 +90,7 @@ for rig in "${RIGS[@]}"; do
     printf '\nHost %s\n  HostName %s\n  User tricca\n  ServerAliveInterval 15\n' "$name" "$ip" >>"$HOME/.ssh/config"
     note "$name: added to ~/.ssh/config ($ip)"
   fi
-  # Share one connection per rig (#120): the folder's tasks and sshfs then
+  # Share one connection per rig: the folder's tasks and sshfs then
   # skip the 1.5-2 s handshake after the first. A second Host block adds
   # these to an entry made by an older setup.sh, too.
   if ! grep -q "^# tricca: share connections to $name\$" "$HOME/.ssh/config"; then
