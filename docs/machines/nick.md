@@ -177,7 +177,11 @@ available if wanted.
 10: `/var/log` is zram-backed (RAM disk) on this hardware, so a hard
 power-cycle wipes the custom health-sampler log before `armbian-ramlog`'s
 `cron.daily` rsync copies it out to `/var/log.hdd`. **systemd's journal is
-*not* affected** — `/var/log/journal` is a symlink to
+*not* affected** (*correction 2026-12-07: it is. `armbian-ramlog` and
+`armbian-truncate-logs` run `journalctl --relinquish-var`, which sends
+journald back to RAM after each sync, so the SD card only gets the journal
+up to the last sync; see #101 and `modules/journal-persist.nix`*) —
+`/var/log/journal` is a symlink to
 `/var/log.hdd/journal`, so journald writes straight to persistent disk and
 did capture attempt 10 (3350 lines, going silent at 17:43:01 mid-wifi-
 reconnect, the expected cutoff for a hard freeze on any medium). Only our

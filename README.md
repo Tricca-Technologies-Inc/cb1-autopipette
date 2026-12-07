@@ -49,6 +49,7 @@ modules/aliases.nix             shell helpers in /etc/profile.d (fleet-wide)
 modules/local-config.nix        operator access to tapd's local config (~/.config/tricca-autopipette)
 modules/schemas.nix             JSON Schemas for hand-edited config at /etc/tricca-autopipette/schemas
 modules/nix-settings.nix        trusted-users grant for prime.sh's push (see below)
+modules/journal-persist.nix     flushes the journal to SD every minute (armbian-ramlog keeps it in RAM, #101)
 pkgs/tricca-autopipette.nix     python package from tricca-src
 pkgs/aiohttp.nix                security bump over pinned nixpkgs (#59)
 pkgs/mcu-select.nix             flash helpers' board selection (tested by checks.mcu-select)
