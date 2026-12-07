@@ -127,7 +127,7 @@ called "systemctl restart tapd autopipette"
 called "systemctl restart kiosk"
 has "Running branch feat/x"
 has "branch commit"
-rev=$(git -C "$UP" rev-parse --short feat/x)
+rev=$(git -C "$UP" rev-parse --short=7 feat/x)
 grep -qx "Environment=TAP_BRANCH=feat/x" "$DROPIN_ROOT/tapd.service.d/tap-branch.conf" ||
   fail "drop-in missing TAP_BRANCH"
 grep -qx "Environment=TAP_BRANCH_REV=$rev" "$DROPIN_ROOT/tapd.service.d/tap-branch.conf" ||
@@ -201,7 +201,7 @@ has "Switching to branch feat/x in the background"
 called "systemd-run --unit=tap-branch --collect"
 called "--setenv=TAP_BRANCH_DETACHED=1"
 is .target feat/x
-is .rev "$(git -C "$UP" rev-parse --short feat/x)"
+is .rev "$(git -C "$UP" rev-parse --short=7 feat/x)"
 is .ok true
 is .reverted false
 [ -f "$DROPIN_ROOT/tapd.service.d/tap-branch.conf" ] || fail "detached switch left no drop-in"
