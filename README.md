@@ -295,7 +295,10 @@ schemas at `/etc/tricca-autopipette/schemas`, then opens
 - A rig's config and protocols are its local-config checkout; Source
   Control commits push to the rig's branch with your gh login, and the
   folder's tasks (Check this protocol, Apply config changes, Show tapd log,
-  Open kiosk) run on the rig over SSH.
+  Open kiosk) run on the rig over SSH. Connections to each rig are shared
+  (`ControlMaster`, kept 10 min), so only the first task pays the SSH
+  handshake. Most of Check this protocol's wait is `tap` starting on the
+  CB1 (about 12 s, Tricca_AutoPipette#327).
 - A rig that's off is skipped; open the shortcut again once it's back.
   Re-running `setup.sh` is safe.
 
