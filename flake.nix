@@ -294,6 +294,7 @@
           ./modules/aliases.nix
           ./modules/nix-settings.nix
           ./modules/io-tuning.nix
+          ./modules/journal-persist.nix
           ./modules/webcam.nix
           ./modules/local-config.nix
           ./modules/schemas.nix
