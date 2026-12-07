@@ -2,6 +2,13 @@
 
 ## Status (2026-12-07)
 
+- **Deployed 2026-12-07 12:02:** cb1 `ad23da0` (tricca-src `3985116`), generation 19, store path `891yslnw02nax1f0m8rwp688qzia7bw9-system-manager`, `RESULT: ok`. This was the first run of the new `prime.sh` (#122), from the owner's terminal. It brings in #118, #124 (`tap-branch`), #127 (journal flush) and the docs PRs.
+- **`tap-branch` verified on hardware (#123):**
+  - `tap-branch dev/tap-branch-demo` checked out `ddc8d81`. Tricca_AutoPipette's `dev/tap-branch-demo` branch adds a magenta dev-build frame and a banner to the kiosk, and must never be merged.
+  - tapd, autopipette and the kiosk all came back `active`. `tap-branch --pinned` returned to the pinned build and removed the drop-ins.
+  - With `PYTHONPATH=/opt/tap-dev/src`, the Python env the services run in imports both `autopipette_kiosk` and `tricca_autopipette` from `/opt/tap-dev/src`. Without it, they come from the store. So the Nix wrapper doesn't stop the branch from taking precedence.
+- **Journal on SD verified (#127):** `journal-flush.timer` runs every minute. `/run/log/journal` is empty, and the SD copy's `system.journal` is current to the second.
+
 - **Address: 192.168.0.111** on `TP-Link_B2B8` (DHCP, still not reserved; it was .110 on 2026-12-03). `workstation/setup.sh` defaults to .111.
 - **Power-cycled by hand twice on 2026-12-07, at about 11:23 and 11:30** (CST, the rig's clock; owner confirmed). Neither boot's journal survived past 2 s, which led to the #101 root cause: armbian-ramlog sends journald back to RAM after each sync. The boot before those ran from 2026-12-04 17:57 until sometime between 2026-12-07 00:07 and about 10:21, and its end was lost the same way.
 - **Deployed 2026-12-04, four primed switches, all `RESULT: ok`** (logs in `/var/lib/tricca-switch/`):
