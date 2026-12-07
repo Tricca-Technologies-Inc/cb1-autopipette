@@ -495,6 +495,12 @@
               touch $out
             '';
 
+        # The kiosk's sudo rule for tap-branch parses (issue #129).
+        tap-branch-sudoers = pkgs.runCommand "tap-branch-sudoers" { } ''
+          ${pkgs.sudo}/bin/visudo -c -f ${./modules/tap-branch.sudoers}
+          touch $out
+        '';
+
         write-mcu-serials = pkgs.runCommand "write-mcu-serials" { } ''
           ${pkgs.bash}/bin/bash ${./tests/write-mcu-serials.test.sh} ${./scripts/write-mcu-serials.sh}
           touch $out

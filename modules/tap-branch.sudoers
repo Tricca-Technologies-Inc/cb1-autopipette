@@ -1,0 +1,10 @@
+# tap-branch for the kiosk's branch switch (issue #129): tapd and
+# autopipette run as pipette, and may list the branches and start a
+# detached switch, nothing else. The branch pattern matches the names
+# tap-branch itself accepts, and can't start with "-", so no other option
+# (--force among them) gets through. Checked by `visudo -c` in the flake
+# check `tap-branch-sudoers`.
+Cmnd_Alias TAP_BRANCH_KIOSK = /usr/local/bin/tap-branch --list, \
+    /usr/local/bin/tap-branch --pinned --detach, \
+    /usr/local/bin/tap-branch ^--detach [A-Za-z0-9][A-Za-z0-9._/-]*$
+pipette ALL=(root) NOPASSWD: TAP_BRANCH_KIOSK
