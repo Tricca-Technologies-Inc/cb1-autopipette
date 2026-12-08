@@ -1,5 +1,15 @@
 # nick
 
+## Status (2026-12-08)
+
+- **Deployed 2026-12-08 11:35:** cb1 `9e93fac` (tricca-src `3bb5e8b`), generation 21, store path `bl9labl9xy1xdkns7z8fpiav4bfwr14m-system-manager`, `RESULT: ok`. Primed from the owner's terminal. It brings in Tricca_AutoPipette#331 (#329, the Settings branch switch) and #332 (#330, developer mode).
+- **#329 and #330 verified on the panel** by the owner:
+  - Seven taps on the build line turned developer mode on, with the countdown in the notice line. The mode was still on after a power-cycle and after each branch switch (`/var/lib/autopipette/developer_mode`).
+  - Switching to `dev/developer-mode-check`, a branch at `main`, worked (`ok: true`). The magenta bar and Back to pinned showed, also with developer mode off, and Back to pinned returned to `pinned 3bb5e8b`.
+  - Switching to `dev/tap-branch-demo` also worked. That branch predated the branch switch, so its page had no Back to pinned, and nick had to be restarted to leave it. Both test branches have since been deleted.
+  - Bug found: a tap on the "Developer mode" row text turned the mode off (Tricca_AutoPipette#333, open).
+  - A kiosk tab opened through a VS Code port forward stays blank after a switch restarts the backend. Re-adding port 8000 in VS Code's Ports panel brings it back; nick's own screen is unaffected.
+
 ## Status (2026-12-07)
 
 - **Deployed 2026-12-07 14:38:** cb1 `e4bf071` (tricca-src `3985116`), generation 20, store path `6bgqd4m9nxcn076a29gi5nmmq1p80a6p-system-manager`, `RESULT: ok`. It brings in #130: the kiosk-facing `tap-branch` forms and their sudo rule.
