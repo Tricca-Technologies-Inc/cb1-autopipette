@@ -274,15 +274,9 @@ printer.cfg and its backup tarball.
   - M8P (`mantaFirmware`, USB): —
   - Octopus V1.1 F446 (`octopusFirmware`): `5e585bf3ac7d15b1c60cc6c7ca3621e2e6db24ff94bdc365ce10e79c15bf39bf`
 - `_PLATE_CFG.z_safe`: 0 (default, kept by owner choice 2026-11-03)
-- Drawer travel (`position_max`): 350 (measured on plates 4–6); `rotation_distance: 32` (16T pulleys)
-- Tip-safe stops (`_PLATE_CFG`, per plate):
-  - plate1 (U): —
-  - plate2 (V): —
-  - plate3 (W): —
-  - plate4 (A): `[0, 350]` (default; named stops not yet measured)
-  - plate5 (B): `[0, 350]` (default; named stops not yet measured)
-  - plate6 (C): `[0, 350]` (default; named stops not yet measured)
-- `_PIPETTE_CFG.home_dir`: +1 (D48 default); `max_travel` 68 (measured 2026-11-04); stage-2 limits −68…0
-- Powered checks (RB1 §3.7): E-05, E-06, E-11 pass for plates 4–6 (2026-11-03); plates 1–3, E-08, E-10, E-12 not yet run
+- Drawer travel (`position_max`): 407 for all six plates (set 2026-11-30); `rotation_distance: 32` (16T pulleys)
+- Tip-safe stops (`_PLATE_CFG.safe_stops`, every plate): `[0, 162, 407]`, matching tapd's `drawers` stops load 0 / covered 162 / pipette 407 (confirmed 2026-12-01)
+- `_PIPETTE_CFG.home_dir`: +1 (D48 default); `max_travel` 68 (measured 2026-11-04, lead 1:1 re-checked 2026-12-14); stage-2 limits −68…0
+- Powered checks (RB1 §3.7): E-05, E-06, E-11 pass for plates 4–6 (2026-11-03) and plates 1–3 (2026-11-16), with `G28` and the 50/350/0 travel test on all six; E-08, E-10, E-12 not run
 - Commissioning tests M-01…M-19, M-23: —
 - Stage 2 deployed: 2026-12-14, by hand-editing the machine config on cb1 `11f9ce5` (tricca-src `3345633`); M-21 passed, M-20 owed
