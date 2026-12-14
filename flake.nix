@@ -299,6 +299,7 @@
           ./modules/local-config.nix
           ./modules/schemas.nix
           ./modules/tap-branch.nix
+          ./modules/tailscale.nix
         ];
         specialArgs = {
           inherit

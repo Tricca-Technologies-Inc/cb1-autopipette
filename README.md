@@ -270,6 +270,45 @@ settings file, so re-running it after swapping the camera only changes
 `DEVICE`. `webcam off` stops the stream and removes the settings file and the
 Moonraker entry. The stream has no authentication, like Mainsail on `:80`.
 
+## Remote access (tailnet)
+
+Operators and developers reach a rig's kiosk and Mainsail from a laptop or
+phone over a Tailscale tailnet owned by the Tricca-Technologies-Inc GitHub
+organisation (issue #145, [ADR-0012](docs/adr/0012-tailscale-from-nix-serve-only-ingress.md)).
+Nothing on the rig binds a new address: `tailscale-serve.service` maps
+
+| Address | Goes to |
+|---|---|
+| `https://<host>.<tailnet>.ts.net/` | the kiosk (`127.0.0.1:8000`) |
+| `https://<host>.<tailnet>.ts.net/webcam/?action=stream` | the deck camera (`127.0.0.1:8080`) |
+| `https://<host>.<tailnet>.ts.net:8443/` | Mainsail (`127.0.0.1:80`) |
+
+Who may reach which port is set by the tailnet policy, kept reviewed in
+[`docs/tailnet-policy.hujson`](docs/tailnet-policy.hujson): operators and
+developers get `:443` and `:8443`, developers also get SSH. A device on the
+tailnet that isn't in either group can't reach a rig at all. The LAN is
+unchanged: Mainsail on `http://<host>/` still works with no login.
+
+One-time tailnet setup (an admin, in the Tailscale admin console):
+
+1. Sign in with GitHub and create the tailnet for the organisation.
+2. DNS: turn on MagicDNS and HTTPS Certificates.
+3. Access controls: paste `docs/tailnet-policy.hujson`, with the GitHub
+   logins filled in (`<login>@github`).
+
+Per rig, once, at the rig (after a `switch` that includes `modules/tailscale.nix`):
+
+1. `sudo tailscale up --advertise-tags=tag:rig --accept-dns=false`
+2. Open the printed link on any device and sign in with a GitHub account in
+   `group:developers`.
+3. `sudo systemctl restart tailscale-serve`, then `systemctl status tailscale-serve`
+   lists the three mappings. The first HTTPS request can take a few seconds
+   while the certificate is issued.
+
+`tailscale status` shows the rig's tailnet name and address. The node key in
+`/var/lib/tailscale` is per-rig state; `sudo tailscale logout` removes the rig
+from the tailnet.
+
 ## Workstation setup (Windows + WSL)
 
 For changing the code, configs, protocols and locations from one VS Code
@@ -508,7 +547,7 @@ restart tapd (`sudo systemctl restart tapd`) for it to re-read the files.
 
 hostname · wifi credentials (NetworkManager) · MCU serial IDs (M8P, Octopus) ·
 deck camera settings (`/etc/tricca-webcam.env`) · the local-config deploy key (`~tricca/.ssh/tricca-local-config`) ·
-SAVE_CONFIG calibration values · TLS/tailscale identities if added.
+SAVE_CONFIG calibration values · the tailnet node key (`/var/lib/tailscale`) · TLS identities if added.
 Everything else must come from this repo — if a machine works and the repo
 doesn't say why, that's a bug in the repo.
 
