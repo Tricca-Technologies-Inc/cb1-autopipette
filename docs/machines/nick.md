@@ -1,5 +1,16 @@
 # nick
 
+## Status (2026-12-14)
+
+- **Stage 2 entered 2026-12-14** on cb1 `11f9ce5` (tricca-src `3345633`); no deploy needed, since tapd follows Klipper's `_PIPETTE_CFG.stage` (#54).
+  - Lead check first: home the plunger, then `MANUAL_STEPPER ... MOVE=-4` moved 4.0 mm on the calipers, so `rotation_distance: 8` (1:1) is right and `max_travel: 68` stands.
+  - That made the active `p100_vertical` curve wrong: it asked 2.43 mm/µL (194 mm for 72 µL; 25 µL already past the 68 mm stroke), likely ported data from a 2 mm-lead rig. The owner replaced it with a placeholder straight line, 0–110 µL over 0–68 mm (0.618 mm/µL), written with `tap set_config` in `/var/lib/autopipette/config/pipettes/p100_vertical.json`. A gravimetric calibration replaces it. No liquid file carries its own curve.
+  - Edits (Moonraker file API), then `FIRMWARE_RESTART`: `plate-macros.cfg` `variable_stage: 2`; `tricca-autopipette.cfg` `[manual_stepper pipette_stepper]` `position_min: -68`, `position_max: 0`. Backups: `plate-macros.cfg.bak-20261214-stage2`, `tricca-autopipette.cfg.bak-20261214-stage2`.
+  - Verified: tapd `ls system` shows "P, stage 2, -68 to 0 mm"; an unhomed `G1 P-1` is refused ("Move refused by interlock: plunger not homed"); after Home all, M-21 `G1 P-70` is refused ("Move out of range") with nothing moving.
+  - The first Home all failed with "Endstop z3 still triggered after retract"; the owner fixed the z3 switch and the second completed.
+  - Still owed: M-20 (gravimetric, with the new calibration) and the check that an aspirate emits absolute `G1 P` moves.
+  - Rollback: restore the two backups and `FIRMWARE_RESTART`. Never switch nick to a generation older than #78 (tricca-src `713d730` or earlier).
+
 ## Status (2026-12-08)
 
 - **Deployed 2026-12-08 11:35:** cb1 `9e93fac` (tricca-src `3bb5e8b`), generation 21, store path `bl9labl9xy1xdkns7z8fpiav4bfwr14m-system-manager`, `RESULT: ok`. Primed from the owner's terminal. It brings in Tricca_AutoPipette#331 (#329, the Settings branch switch) and #332 (#330, developer mode).
@@ -250,7 +261,7 @@ run the equivalent command by hand with the same flags.
 
 ## Axis expansion
 
-In progress (stage 1). Template and rules: [README.md](README.md#axis-expansion-record-template).
+In progress (stage 2 since 2026-12-14). Template and rules: [README.md](README.md#axis-expansion-record-template).
 No MCU serial IDs in this file: they live only in this machine's
 printer.cfg and its backup tarball.
 
@@ -270,7 +281,7 @@ printer.cfg and its backup tarball.
   - plate4 (A): `[0, 350]` (default; named stops not yet measured)
   - plate5 (B): `[0, 350]` (default; named stops not yet measured)
   - plate6 (C): `[0, 350]` (default; named stops not yet measured)
-- `_PIPETTE_CFG.home_dir`: +1 (D48 default; §5.2 check deferred)
+- `_PIPETTE_CFG.home_dir`: +1 (D48 default); `max_travel` 68 (measured 2026-11-04); stage-2 limits −68…0
 - Powered checks (RB1 §3.7): E-05, E-06, E-11 pass for plates 4–6 (2026-11-03); plates 1–3, E-08, E-10, E-12 not yet run
 - Commissioning tests M-01…M-19, M-23: —
-- Stage 2 deployed: —
+- Stage 2 deployed: 2026-12-14, by hand-editing the machine config on cb1 `11f9ce5` (tricca-src `3345633`); M-21 passed, M-20 owed
