@@ -4,12 +4,13 @@
 
 - **Stage 2 entered 2026-12-14** on cb1 `11f9ce5` (tricca-src `3345633`); no deploy needed, since tapd follows Klipper's `_PIPETTE_CFG.stage` (#54).
   - Lead check first: home the plunger, then `MANUAL_STEPPER ... MOVE=-4` moved 4.0 mm on the calipers, so `rotation_distance: 8` (1:1) is right and `max_travel: 68` stands.
-  - That made the active `p100_vertical` curve wrong: it asked 2.43 mm/µL (194 mm for 72 µL; 25 µL already past the 68 mm stroke), likely ported data from a 2 mm-lead rig. The owner replaced it with a placeholder straight line, 0–110 µL over 0–68 mm (0.618 mm/µL), written with `tap set_config` in `/var/lib/autopipette/config/pipettes/p100_vertical.json`. A gravimetric calibration replaces it. No liquid file carries its own curve.
+  - That made the active `p100_vertical` curve wrong: it asked 2.43 mm/µL (194 mm for 72 µL; 25 µL already past the 68 mm stroke), likely ported data from a 2 mm-lead rig. The owner replaced it with a placeholder straight line, 0–110 µL over 0–68 mm (0.618 mm/µL), written with `tap set_config`, which put it in the local root's `pipettes/p100_vertical.json` (`/var/lib/autopipette/.config/tricca-autopipette/`; not yet committed to the `nick` branch). A gravimetric calibration replaces it. No liquid file carries its own curve.
   - Edits (Moonraker file API), then `FIRMWARE_RESTART`: `plate-macros.cfg` `variable_stage: 2`; `tricca-autopipette.cfg` `[manual_stepper pipette_stepper]` `position_min: -68`, `position_max: 0`. Backups: `plate-macros.cfg.bak-20261214-stage2`, `tricca-autopipette.cfg.bak-20261214-stage2`.
   - Verified: tapd `ls system` shows "P, stage 2, -68 to 0 mm"; an unhomed `G1 P-1` is refused ("Move refused by interlock: plunger not homed"); after Home all, M-21 `G1 P-70` is refused ("Move out of range") with nothing moving.
   - The first Home all failed with "Endstop z3 still triggered after retract"; the owner fixed the z3 switch and the second completed.
   - Still owed: M-20 (gravimetric, with the new calibration) and the check that an aspirate emits absolute `G1 P` moves.
   - Rollback: restore the two backups and `FIRMWARE_RESTART`. Never switch nick to a generation older than #78 (tricca-src `713d730` or earlier).
+- **Kiosk cost measured 2026-12-14 (TAP #294, closed):** Chromium about 20% of one core (of 4) idle or during a run, camera live; the board stays 80–92% idle during a run. Memory is fine without VS Code: about 400 MB available. A VS Code Remote-SSH server left on nick held 120–160 MB and filled swap, and it keeps running after the window closes: stop it (`pkill -u tricca -f '[.]vscode-server'`) when done. Load-test protocol: `protocols/tests/kiosk_load_test.pipette` in the local root (no tip or liquid, Z0, jogs plus each drawer to `covered` and back).
 
 ## Status (2026-12-08)
 
