@@ -43,8 +43,8 @@ modules/base.nix                platform + shared packages
 modules/networking.nix          udev rule + netplan replacement (replaceExisting)
 modules/klipper.nix             klipper-mcu, klipper
 modules/moonraker.nix           moonraker API server + PolicyKit rules
-modules/mainsail.nix            mainsail static files via nginx on :80
-modules/autopipette.nix         FastAPI backend on :8000
+modules/mainsail.nix            nginx: kiosk on :80, Mainsail on :8001
+modules/autopipette.nix         FastAPI backend on 127.0.0.1:8000
 modules/kiosk.nix               chromium kiosk on tty1; splash handoff
 modules/aliases.nix             shell helpers in /etc/profile.d (fleet-wide)
 modules/local-config.nix        operator access to tapd's local config (~/.config/tricca-autopipette)
@@ -85,7 +85,9 @@ there. Re-seed by deleting the file and restarting klipper.
 
 Boot chain: u-boot → Tricca splash (throbber below logo) → services
 (klipper-mcu → klipper → moonraker → autopipette) → kiosk waits for :8000 →
-splash retained until Chromium paints. Mainsail on port 80.
+splash retained until Chromium paints. On the lab network the kiosk is at
+`http://<host>/` and Mainsail at `http://<host>:8001/` (issue #149), both with no
+login.
 
 ## Day-2 operations — shell helpers
 
@@ -232,7 +234,7 @@ Drill this once per machine during commissioning (test M-18).
 A USB UVC webcam with MJPEG output, fixed above the deck (issue #81; the CB1
 has no Pi camera port). `modules/webcam.nix` runs ustreamer on
 `127.0.0.1:8080`, passing the camera's MJPEG through without re-encoding,
-and Mainsail's nginx serves it at `http://<host>/webcam/?action=stream`
+and the rig's nginx serves it at `http://<host>/webcam/?action=stream`
 (snapshot: `?action=snapshot`). The `webcam` helper registers it with
 Moonraker as `deck`, so Mainsail shows it and the kiosk Run tab finds it
 through `server.webcams.list`.
@@ -268,7 +270,7 @@ in):
 `webcam setup` keeps `RESOLUTION`, `FPS` and `V4L2_CTRLS` from an existing
 settings file, so re-running it after swapping the camera only changes
 `DEVICE`. `webcam off` stops the stream and removes the settings file and the
-Moonraker entry. The stream has no authentication, like Mainsail on `:80`.
+Moonraker entry. The stream has no authentication, like the kiosk and Mainsail.
 
 ## Remote access (tailnet)
 
@@ -281,13 +283,13 @@ Nothing on the rig binds a new address: `tailscale-serve.service` maps
 |---|---|
 | `https://<host>.<tailnet>.ts.net/` | the kiosk (`127.0.0.1:8000`) |
 | `https://<host>.<tailnet>.ts.net/webcam/?action=stream` | the deck camera (`127.0.0.1:8080`) |
-| `https://<host>.<tailnet>.ts.net:8443/` | Mainsail (`127.0.0.1:80`) |
+| `https://<host>.<tailnet>.ts.net:8443/` | Mainsail (`127.0.0.1:8001`) |
 
 Who may reach which port is set by the tailnet policy, kept reviewed in
 [`docs/tailnet-policy.hujson`](docs/tailnet-policy.hujson): operators and
 developers get `:443` and `:8443`, developers also get SSH. A device on the
 tailnet that isn't in either group can't reach a rig at all. The LAN is
-unchanged: Mainsail on `http://<host>/` still works with no login.
+unchanged: the kiosk on `http://<host>/` and Mainsail on `http://<host>:8001/` still work with no login.
 
 One-time tailnet setup (an admin, in the Tailscale admin console):
 
