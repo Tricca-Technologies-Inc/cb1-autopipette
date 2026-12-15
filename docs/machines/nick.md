@@ -1,5 +1,17 @@
 # nick
 
+## Status (2026-12-15)
+
+- **Address: 192.168.0.110** on `TP-Link_B2B8` (DHCP moved it back from .111; still not reserved).
+- **Deployed 2026-12-15 16:10:** cb1 `583f29c` (tricca-src `f836be5`, printer-cfgs `70cc657`), `RESULT: ok`. It brings in Tricca_AutoPipette #387 (`plate_shake` on the Commands page) and #390 (#388, the `plate_raise` safety).
+- **Klipper edits** (Moonraker file API, then `FIRMWARE_RESTART`, Klipper `ready`):
+  - `plate-macros.cfg`: Configs #23 (PLATE_SHAKE's range refusal names PLATE_SHAKE) and #24 (`_SAFETY.plate_z_check`). Backup `plate-macros.cfg.bak-20261215-plate-z`.
+  - `tricca-autopipette.cfg`: `[fan_generic fan]` `shutdown_speed: 1.0`, so the fan runs at full speed after every STOP or shutdown, even if it was off. Klipper can't keep the fan's previous state through a shutdown; the owner chose this for now. Backup `tricca-autopipette.cfg.bak-20261215-fan`.
+- **Verified without motion:** `TAP_BUILD_REV=f836be5`; `plate_raise` is available; turning it off sets Klipper's `plate_z_check` to False and lists it in `safeties_off`, and turning it on clears it; the Commands page accepts `plate_shake` and refuses it only for "Z not homed".
+- **Owed (motion, on hold until the owner clears the deck):** with `plate_raise` off and the tip at about Z20, a plate jog and `home plate1` run without raising Z; back on, a plate jog raises the tip first; a short `plate_shake` from the Commands page.
+- The restarts put every runtime safety back on (`descent_check`, `drawer_check` and `xy_travel_height` had been off). Turn them off again only when the owner asks.
+- Earlier on 2026-12-15 the owner fixed plate3's homing switch ("No trigger on manual_stepper plate3 after full movement"); Home all then completed with all six plates and the plunger homed.
+
 ## Status (2026-12-14)
 
 - **Stage 2 entered 2026-12-14** on cb1 `11f9ce5` (tricca-src `3345633`); no deploy needed, since tapd follows Klipper's `_PIPETTE_CFG.stage` (#54).
@@ -40,7 +52,7 @@
   - With `PYTHONPATH=/opt/tap-dev/src`, the Python env the services run in imports both `autopipette_kiosk` and `tricca_autopipette` from `/opt/tap-dev/src`. Without it, they come from the store. So the Nix wrapper doesn't stop the branch from taking precedence.
 - **Journal on SD verified (#127):** `journal-flush.timer` runs every minute. `/run/log/journal` is empty, and the SD copy's `system.journal` is current to the second.
 
-- **Address: 192.168.0.111** on `TP-Link_B2B8` (DHCP, still not reserved; it was .110 on 2026-12-03). `workstation/setup.sh` defaults to .111.
+- **Address (2026-12-07): 192.168.0.111** on `TP-Link_B2B8` (DHCP, still not reserved; it was .110 on 2026-12-03, and .110 again on 2026-12-15). `workstation/setup.sh` defaults to .111.
 - **Power-cycled by hand twice on 2026-12-07, at about 11:23 and 11:30** (CST, the rig's clock; owner confirmed). Neither boot's journal survived past 2 s, which led to the #101 root cause: armbian-ramlog sends journald back to RAM after each sync. The boot before those ran from 2026-12-04 17:57 until sometime between 2026-12-07 00:07 and about 10:21, and its end was lost the same way.
 - **Deployed 2026-12-04, four primed switches, all `RESULT: ok`** (logs in `/var/lib/tricca-switch/`):
 
