@@ -23,11 +23,11 @@ built it doubles as design history, and README.md is the operator doc.
   `systemConfigs."<hostname>"`). See
   [ADR-0001](docs/adr/0001-apt-vs-nix-boundary.md).
 - Services: klipper-mcu (host MCU, same pinned src as klippy), klipper,
-  moonraker, mainsail-nginx (:80, also proxies the deck camera at
-  /webcam/), webcam (ustreamer, only on rigs with a camera), tapd (control daemon, owns the
+  moonraker, mainsail-nginx (kiosk on :80, Mainsail on :8001, both also
+  proxying Moonraker's API and the deck camera at /webcam/), webcam (ustreamer, only on rigs with a camera), tapd (control daemon, owns the
   Moonraker connection), autopipette (:8000, thin kiosk client of tapd's
   control-plane websocket), kiosk, tailscaled + tailscale-serve (remote
-  access: kiosk/camera on :443, Mainsail on :8443, tailnet only; ADR-0012),
+  access: kiosk/camera on :443, Mainsail on :8443, tailnet only; ADR-0012; being replaced by Cloudflare, #153),
   plus /etc files and shell helpers.
 - Operator config editing: tapd's local config root
   (`/var/lib/autopipette/.config/tricca-autopipette`, group `pipette`,

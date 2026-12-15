@@ -42,7 +42,7 @@ let
     # Moonraker's relative stream URL works through either.
     ${ts} serve --bg --https=443 --set-path=/webcam/ http://127.0.0.1:8080
     # Mainsail (modules/mainsail.nix).
-    ${ts} serve --bg --https=8443 http://127.0.0.1:80
+    ${ts} serve --bg --https=8443 http://127.0.0.1:8001
     ${ts} serve status
   '';
 in

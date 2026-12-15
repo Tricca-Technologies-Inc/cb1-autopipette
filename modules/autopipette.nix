@@ -9,11 +9,31 @@
 # --host 127.0.0.1: no auth on this API at all (unauthenticated POST
 # /run or /home moves the gantry and drives the syringe). Kiosk browser
 # is the only client and it's on-box (modules/kiosk.nix hits
-# 127.0.0.1:8000). See Tricca_AutoPipette ADR-0002 and issue #32.
-{ triccaEnv, tricca-src, ... }:
+# 127.0.0.1:8000). nginx serves it to the lab network on :80, like
+# Mainsail (#149, same no-login exposure, owner's choice). See
+# Tricca_AutoPipette ADR-0002 and issue #32.
+{
+  pkgs,
+  triccaEnv,
+  tricca-src,
+  ...
+}:
 let
   user = "pipette";
-  port = 8000; # keep in sync with modules/kiosk.nix
+  port = 8000; # keep in sync with modules/kiosk.nix and modules/mainsail.nix
+  # The kiosk answers to loopback plus these names (Tricca_AutoPipette#384):
+  # the rig's hostname, <hostname>.local and its IPv4 addresses, as reached
+  # through nginx on :80 (#149). Never a wildcard: it's the DNS-rebinding guard.
+  # ponytail: addresses read once at start; a DHCP change needs a kiosk
+  # restart (ask for a DHCP reservation per rig).
+  start = pkgs.writeShellScript "autopipette-start" ''
+    name=$(cat /proc/sys/kernel/hostname)
+    addrs=$(${pkgs.iproute2}/bin/ip -o -4 addr show scope global \
+      | ${pkgs.gawk}/bin/awk '{ split($4, a, "/"); printf ",%s", a[1] }')
+    export AUTOPIPETTE_KIOSK_ALLOWED_HOSTS="$name,$name.local$addrs"
+    exec ${triccaEnv}/bin/uvicorn autopipette_kiosk.main:app \
+      --host 127.0.0.1 --port ${toString port}
+  '';
 in
 {
   config = {
@@ -39,7 +59,7 @@ in
       '';
       serviceConfig = {
         User = user;
-        ExecStart = "${triccaEnv}/bin/uvicorn autopipette_kiosk.main:app --host 127.0.0.1 --port ${toString port}";
+        ExecStart = start;
         WorkingDirectory = "/var/lib/autopipette";
         Restart = "always";
         RestartSec = 5;
