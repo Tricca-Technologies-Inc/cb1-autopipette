@@ -108,11 +108,11 @@
     "printer-cfgs": {
       "flake": false,
       "locked": {
-        "lastModified": 1796839064,
-        "narHash": "sha256-1VslWWLaVBUL/LXV+X3jPpGwwrjAIynK9N+tp37FjRo=",
+        "lastModified": 1797369735,
+        "narHash": "sha256-lJ2IEu32P5lq7zBewM61qHVfvPrABphuimoWaZdMeAE=",
         "owner": "Tricca-Technologies-Inc",
         "repo": "Tricca_Autopipette_Configs",
-        "rev": "c0ebb7000991386d5263653bd4be38f682975eb4",
+        "rev": "70cc657e6c7e9fa0d45bf2222358d6cac0e29dee",
         "type": "github"
       },
       "original": {
@@ -169,11 +169,11 @@
     "tricca-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1797366655,
-        "narHash": "sha256-BPYWFXkh0TEGNpLW8gTZLtB1nulFqschL2eW/eFEvYg=",
+        "lastModified": 1797372146,
+        "narHash": "sha256-Xo5+fqgOfTlZdWejJv0piWJti7TT2CjISj1Hs5cFrbM=",
         "owner": "Tricca-Technologies-Inc",
         "repo": "Tricca_AutoPipette",
-        "rev": "af0af82fde868a564e6e36c00d9d970fd082a90e",
+        "rev": "f836be5939289cea5f717740a451d59acdcd54ab",
         "type": "github"
       },
       "original": {
