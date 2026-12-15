@@ -26,7 +26,9 @@ built it doubles as design history, and README.md is the operator doc.
   moonraker, mainsail-nginx (:80, also proxies the deck camera at
   /webcam/), webcam (ustreamer, only on rigs with a camera), tapd (control daemon, owns the
   Moonraker connection), autopipette (:8000, thin kiosk client of tapd's
-  control-plane websocket), kiosk, plus /etc files and shell helpers.
+  control-plane websocket), kiosk, tailscaled + tailscale-serve (remote
+  access: kiosk/camera on :443, Mainsail on :8443, tailnet only; ADR-0012),
+  plus /etc files and shell helpers.
 - Operator config editing: tapd's local config root
   (`/var/lib/autopipette/.config/tricca-autopipette`, group `pipette`,
   linked at `~tricca/.config/...`) is a git checkout of the machine's

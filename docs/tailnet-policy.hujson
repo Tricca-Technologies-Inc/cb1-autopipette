@@ -1,0 +1,66 @@
+// Tailnet policy for Tricca's rigs (issue #145). Paste into the Tailscale
+// admin console: Access controls, replacing the default allow-all policy.
+// This copy is the reviewed version; change it here first, then paste.
+//
+// Members are GitHub logins in the form "<login>@github". Every developer
+// is also an operator, so developers are listed in both groups.
+{
+  "groups": {
+    "group:operators": [
+      // "<login>@github",
+    ],
+    "group:developers": [
+      // "<login>@github",
+    ],
+  },
+
+  // Rigs sign in with --advertise-tags=tag:rig, so they belong to the
+  // tailnet rather than to the person who signed them in, and their keys
+  // don't expire.
+  "tagOwners": {
+    "tag:rig": ["group:developers"],
+  },
+
+  "grants": [
+    // The kiosk (:443, which also carries the camera) and Mainsail (:8443).
+    {
+      "src": ["group:operators", "group:developers"],
+      "dst": ["tag:rig"],
+      "ip": ["tcp:443", "tcp:8443"],
+    },
+    // SSH: developers only.
+    {
+      "src": ["group:developers"],
+      "dst": ["tag:rig"],
+      "ip": ["tcp:22"],
+    },
+    // Roles the kiosk reads (Tricca_AutoPipette#382). A developer gets both.
+    {
+      "src": ["group:operators", "group:developers"],
+      "dst": ["tag:rig"],
+      "app": {
+        "tricca.ca/cap/autopipette": [{"role": "operator"}],
+      },
+    },
+    {
+      "src": ["group:developers"],
+      "dst": ["tag:rig"],
+      "app": {
+        "tricca.ca/cap/autopipette": [{"role": "developer"}],
+      },
+    },
+    // Staff devices may reach each other; nothing reaches a rig except above.
+    {
+      "src": ["group:operators", "group:developers"],
+      "dst": ["group:operators", "group:developers"],
+      "ip": ["*"],
+    },
+  ],
+
+  "tests": [
+    {
+      "src": "tag:rig",
+      "deny": ["tag:rig:443"],
+    },
+  ],
+}
