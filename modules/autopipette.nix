@@ -21,16 +21,14 @@
 let
   user = "pipette";
   port = 8000; # keep in sync with modules/kiosk.nix and modules/mainsail.nix
-  # The kiosk answers to loopback plus these names (Tricca_AutoPipette#384):
-  # the rig's hostname, <hostname>.local and its IPv4 addresses, as reached
-  # through nginx on :80 (#149). Never a wildcard: it's the DNS-rebinding guard.
-  # ponytail: addresses read once at start; a DHCP change needs a kiosk
-  # restart (ask for a DHCP reservation per rig).
+  # The kiosk answers to loopback, any IP address, and these names
+  # (Tricca_AutoPipette#384/#389): the rig's hostname and <hostname>.local, as
+  # reached through nginx on :80 (#149). Never a wildcard: names are the
+  # DNS-rebinding guard. Addresses aren't listed: Wi-Fi can come up after the
+  # kiosk starts, and DHCP can move them.
   start = pkgs.writeShellScript "autopipette-start" ''
     name=$(cat /proc/sys/kernel/hostname)
-    addrs=$(${pkgs.iproute2}/bin/ip -o -4 addr show scope global \
-      | ${pkgs.gawk}/bin/awk '{ split($4, a, "/"); printf ",%s", a[1] }')
-    export AUTOPIPETTE_KIOSK_ALLOWED_HOSTS="$name,$name.local$addrs"
+    export AUTOPIPETTE_KIOSK_ALLOWED_HOSTS="$name,$name.local"
     exec ${triccaEnv}/bin/uvicorn autopipette_kiosk.main:app \
       --host 127.0.0.1 --port ${toString port}
   '';
