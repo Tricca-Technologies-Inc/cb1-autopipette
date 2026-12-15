@@ -55,6 +55,12 @@ let
           proxy_set_header Host $http_host;
           proxy_read_timeout 600s;
         }
+        # The kiosk's own GET /webcam (no slash). Without this exact match
+        # nginx answers it with a 301 to the camera's /webcam/ location.
+        location = /webcam {
+          proxy_pass http://127.0.0.1:8000;
+          proxy_set_header Host $http_host;
+        }
         # tapd --local-connect reaches Moonraker at ws://localhost/websocket.
         ${moonrakerAndCamera}
       }
